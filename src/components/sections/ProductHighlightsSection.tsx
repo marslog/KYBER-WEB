@@ -8,6 +8,7 @@ import {
 } from "@/data/presentationContent";
 import ProductShowcaseCard from "@/components/sections/ProductShowcaseCard";
 import {
+  easeOut,
   staggerContainer,
   staggerItem,
   staggerItemReduced,
@@ -34,7 +35,7 @@ export default function ProductHighlightsSection() {
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-40px" }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.55, ease: easeOut }}
           className="platform-showcase__intro"
         >
           <p className="enterprise-section-kicker enterprise-section-kicker--center mb-3">Platform</p>
@@ -65,12 +66,6 @@ export default function ProductHighlightsSection() {
             ))}
           </motion.ul>
         </motion.div>
-
-        <div className="platform-showcase__bridge" aria-hidden>
-          <span className="platform-showcase__bridge-node platform-showcase__bridge-node--hci" />
-          <span className="platform-showcase__bridge-line" />
-          <span className="platform-showcase__bridge-node platform-showcase__bridge-node--marsloq" />
-        </div>
       </div>
 
       <div className="platform-showcase__products">

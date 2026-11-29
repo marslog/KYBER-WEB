@@ -8,6 +8,7 @@ import * as LucideNS from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ENTERPRISE_HARDWARE_APPLIANCE } from "@/data/marsloqScreenshots";
 import { getIcon } from "@/lib/icons";
+import { easeOut } from "@/lib/motion";
 
 const L = LucideNS as unknown as Record<string, LucideIcon>;
 const CheckIcon = L.Check;
@@ -40,18 +41,17 @@ export default function PowerfulTechSection() {
               <motion.figure
                 key={model.name}
                 className="hardware-showcase__item"
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.45, delay: index * 0.1 }}
+                transition={{ duration: 0.5, delay: index * 0.1, ease: easeOut }}
               >
                 <div className="hardware-showcase__stage">
                   <span
-                    className={`hardware-showcase__badge ${
-                      model.badgeTone === "kyber"
+                    className={`hardware-showcase__badge ${model.badgeTone === "kyber"
                         ? "hardware-showcase__badge--kyber"
                         : "hardware-showcase__badge--marsloq"
-                    }`}
+                      }`}
                   >
                     {model.formFactor}
                   </span>
@@ -73,10 +73,10 @@ export default function PowerfulTechSection() {
 
           <motion.div
             className="hardware-showcase__copy"
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.5, delay: 0.08 }}
+            transition={{ duration: 0.55, delay: 0.08, ease: easeOut }}
           >
             <div>
               <p className="enterprise-section-kicker mb-3">{appliance.eyebrow}</p>
@@ -112,13 +112,7 @@ export default function PowerfulTechSection() {
                 <div key={model.name} className="hardware-showcase__tile">
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <h3 className="hardware-showcase__tile-title">{model.name}</h3>
-                    <span
-                      className={`text-[0.62rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                        model.badgeTone === "kyber"
-                          ? "bg-[var(--brand-soft)] text-[var(--brand)]"
-                          : "bg-[var(--marsloq-accent-soft)] text-[var(--marsloq-accent)]"
-                      }`}
-                    >
+                    <span className="font-mono text-[0.62rem] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border)]">
                       {model.formFactor}
                     </span>
                   </div>

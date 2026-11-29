@@ -7,20 +7,7 @@
 }
 
 .hardware-showcase__atmosphere {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 60% 50% at 15% 30%,
-      color-mix(in srgb, var(--marsloq-accent) 7%, transparent),
-      transparent 68%
-    ),
-    radial-gradient(
-      ellipse 50% 40% at 85% 80%,
-      color-mix(in srgb, var(--brand) 4%, transparent),
-      transparent 65%
-    );
+  display: none;
 }
 
 .hardware-showcase__visuals {
@@ -28,16 +15,7 @@
 }
 
 .hardware-showcase__ambient {
-  position: absolute;
-  inset: 5% 0;
-  border-radius: 24px;
-  pointer-events: none;
-  z-index: 0;
-  background: radial-gradient(
-    ellipse 90% 80% at 50% 50%,
-    color-mix(in srgb, var(--marsloq-accent) 10%, transparent),
-    transparent 72%
-  );
+  display: none;
 }
 
 .hardware-showcase__item {
@@ -50,15 +28,16 @@
   top: 0.65rem;
   left: 0.65rem;
   z-index: 2;
-  padding: 0.28rem 0.6rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.62rem;
-  font-weight: 700;
+  padding: 0.25rem 0.55rem;
+  border-radius: var(--radius-btn);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.06em;
   color: #fff;
-  background: color-mix(in srgb, var(--brand) 88%, var(--bg-dark));
-  border: 1px solid color-mix(in srgb, #fff 20%, transparent);
+  background: var(--bg-dark);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: var(--shadow-sm);
 }
 
@@ -117,43 +96,39 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .hardware-showcase__metric {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.65rem 0.5rem;
-  border-radius: 10px;
-  text-align: center;
-  background: var(--marsloq-accent-soft);
-  border: 1px solid color-mix(in srgb, var(--marsloq-accent) 18%, var(--border));
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+  gap: 0.2rem;
+  padding: 0.85rem 0.75rem;
+  text-align: left;
+  background: transparent;
 }
 
-.hardware-showcase__metric:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-sm);
+.hardware-showcase__metric+.hardware-showcase__metric {
+  border-left: 1px solid var(--border);
 }
 
 .hardware-showcase__metric-value {
   font-family: var(--font-display);
-  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.125rem;
   font-weight: 700;
-  color: var(--marsloq-accent);
+  color: var(--text);
   letter-spacing: -0.02em;
 }
 
 .hardware-showcase__metric-label {
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-secondary);
-  line-height: 1.3;
+  color: var(--text-muted);
+  line-height: 1.35;
 }
 
 .hardware-showcase__chips {
@@ -169,21 +144,18 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.38rem 0.75rem;
-  border-radius: var(--radius-pill);
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--radius-btn);
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--text);
-  background: #fff;
+  background: var(--bg-subtle);
   border: 1px solid var(--border);
-  transition:
-    border-color 0.2s ease,
-    transform 0.2s ease;
+  transition: border-color 0.2s ease;
 }
 
 .hardware-showcase__chip:hover {
-  border-color: color-mix(in srgb, var(--marsloq-accent) 35%, var(--border));
-  transform: translateY(-1px);
+  border-color: var(--border-strong);
 }
 
 .hardware-showcase__chip-icon {
@@ -260,20 +232,7 @@
 }
 
 .kyber-ref__atmosphere {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 55% 45% at 12% 20%,
-      color-mix(in srgb, var(--brand) 6%, transparent),
-      transparent 68%
-    ),
-    radial-gradient(
-      ellipse 45% 40% at 88% 75%,
-      color-mix(in srgb, var(--marsloq-accent) 4%, transparent),
-      transparent 65%
-    );
+  display: none;
 }
 
 .kyber-ref__header {
@@ -283,55 +242,49 @@
 
 .kyber-ref__metrics {
   list-style: none;
-  margin: 1.35rem 0 0;
+  margin: 1.5rem 0 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  max-width: 28rem;
+  max-width: 30rem;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .kyber-ref__metric {
   display: flex;
   flex-direction: column;
-  gap: 0.12rem;
-  padding: 0.6rem 0.45rem;
-  border-radius: 10px;
-  text-align: center;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border);
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
+  gap: 0.2rem;
+  padding: 0.85rem 0.75rem;
+  text-align: left;
+  background: transparent;
 }
 
-.kyber-ref__metric:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-sm);
-  border-color: color-mix(in srgb, var(--brand) 25%, var(--border));
+.kyber-ref__metric+.kyber-ref__metric {
+  border-left: 1px solid var(--border);
 }
 
 .kyber-ref__metric-value {
   font-family: var(--font-display);
-  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.125rem;
   font-weight: 700;
-  color: var(--brand);
+  color: var(--text);
   letter-spacing: -0.02em;
 }
 
 .kyber-ref__metric-label {
-  font-size: 0.58rem;
+  font-size: 0.62rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-secondary);
-  line-height: 1.3;
+  color: var(--text-muted);
+  line-height: 1.35;
 }
 
 .kyber-ref__pillars {
   list-style: none;
-  margin: 1rem 0 0;
+  margin: 1.15rem 0 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
@@ -339,21 +292,23 @@
 }
 
 .kyber-ref__pillar {
-  padding: 0.35rem 0.8rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.72rem;
-  font-weight: 600;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-btn);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   border: 1px solid var(--border);
-  background: #fff;
-  transition:
-    transform 0.2s ease,
-    border-color 0.2s ease;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  transition: border-color 0.2s ease;
 }
 
 .kyber-ref__pillar--health {
-  color: #0d6b4f;
-  border-color: color-mix(in srgb, #0d6b4f 22%, var(--border));
-  background: color-mix(in srgb, #0d6b4f 6%, #fff);
+  color: var(--text);
+  border-color: var(--border);
+  background: var(--bg-subtle);
 }
 
 .kyber-ref__pillar--industry {
@@ -418,20 +373,16 @@
 /* Enterprise tile — larger, gold-tinted border for premium feel */
 .kyber-ref-enterprise__tile {
   border-color: color-mix(in srgb, #b45309 18%, var(--border));
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, #fef3c7 30%, #fff) 0%,
-    #fff 60%
-  );
+  background: linear-gradient(135deg,
+      color-mix(in srgb, #fef3c7 30%, #fff) 0%,
+      #fff 60%);
   box-shadow: 0 1px 6px 0 color-mix(in srgb, #b45309 8%, transparent);
 }
 
 .kyber-ref-enterprise__tile::before {
-  background: radial-gradient(
-    circle at 50% 0%,
-    color-mix(in srgb, #b45309 10%, transparent),
-    transparent 70%
-  ) !important;
+  background: radial-gradient(circle at 50% 0%,
+      color-mix(in srgb, #b45309 10%, transparent),
+      transparent 70%) !important;
 }
 
 /* Animated reference logo marquee */
@@ -462,6 +413,7 @@
   0% {
     transform: translateX(0);
   }
+
   100% {
     transform: translateX(-50%);
   }
@@ -550,11 +502,9 @@
   inset: 0;
   border-radius: inherit;
   opacity: 0;
-  background: radial-gradient(
-    circle at 50% 0%,
-    color-mix(in srgb, var(--brand) 8%, transparent),
-    transparent 70%
-  );
+  background: radial-gradient(circle at 50% 0%,
+      color-mix(in srgb, var(--brand) 8%, transparent),
+      transparent 70%);
   pointer-events: none;
   transition: opacity 0.2s ease;
 }
@@ -569,6 +519,7 @@
 }
 
 @media (max-width: 480px) {
+
   .hardware-showcase__metrics,
   .kyber-ref__metrics {
     grid-template-columns: 1fr;
@@ -580,6 +531,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .hardware-showcase__item:hover .hardware-showcase__stage,
   .hardware-showcase__metric:hover,
   .hardware-showcase__chip:hover,

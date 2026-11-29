@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronDown, Menu, X, Search, ArrowRight } from "lucide-react";
+import { ChevronDown, Menu, X, Search, ArrowRight, Globe } from "lucide-react";
 import { NAV_STRUCTURE } from "@/data/platformData";
 import PortalLoginMenu from "@/components/layout/PortalLoginMenu";
 import { usePortalAuth } from "@/hooks/usePortalAuth";
@@ -69,10 +69,10 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
 
   const searchResults = searchQuery.trim().length > 1
     ? SEARCH_INDEX.filter(
-        (item) =>
-          item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          item.desc.toLowerCase().includes(searchQuery.toLowerCase())
-      ).slice(0, 8)
+      (item) =>
+        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.desc.toLowerCase().includes(searchQuery.toLowerCase())
+    ).slice(0, 8)
     : [];
 
   useEffect(() => {
@@ -103,28 +103,60 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
   }, [searchParams]);
 
   const navLinkClass = (active: boolean) =>
-    `flex items-center gap-1 px-3 py-2 text-sm font-medium transition-colors rounded-md ${
-      darkNav
-        ? active
-          ? "text-white bg-white/10"
-          : "text-white/80 hover:text-white"
-        : active
-          ? "text-[var(--text)] bg-[var(--bg-subtle)]"
-          : "text-[var(--text-secondary)] hover:text-[var(--text)]"
+    `flex items-center gap-1 px-3 py-2 text-[13px] font-semibold tracking-tight transition-colors rounded ${darkNav
+      ? active
+        ? "text-white bg-white/10"
+        : "text-white/85 hover:text-white"
+      : active
+        ? "text-[var(--brand)] bg-[var(--brand-soft)]"
+        : "text-[var(--text-secondary)] hover:text-[var(--brand)]"
     }`;
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        darkNav
-          ? "nav-shell--dark backdrop-blur-md border-b py-4"
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${darkNav
+          ? "nav-shell--dark backdrop-blur-md border-b border-white/10"
           : scrolled
-            ? "bg-white/95 backdrop-blur-sm border-b border-[var(--border)] py-3"
-            : "bg-white/90 backdrop-blur-sm border-b border-[var(--border)] py-4"
-      }`}
+            ? "bg-white/95 backdrop-blur-sm border-b border-[var(--border)] shadow-[0_2px_12px_rgba(7,27,51,0.06)]"
+            : "bg-white/95 backdrop-blur-sm border-b border-[var(--border)]"
+        }`}
       onMouseLeave={() => setActiveMenu(null)}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Global Vendor Top Utility Bar (H3C-style) */}
+      <div
+        className={`hidden lg:block border-b text-[11px] transition-all duration-200 ${scrolled ? "h-0 overflow-hidden opacity-0 border-transparent" : "h-8 opacity-100"
+          } ${darkNav
+            ? "border-white/10 bg-[#051426]/80 text-white/70"
+            : "border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-muted)]"
+          }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <Globe className="w-3 h-3 text-[var(--brand-light)]" aria-hidden="true" />
+              Global — English (EN)
+            </span>
+            <span className="opacity-30">|</span>
+            <span>Enterprise Hyper-Converged Infrastructure &amp; AI Observability</span>
+          </div>
+          <div className="flex items-center gap-5 font-medium">
+            <Link href="/resources/architecture" className="hover:text-[var(--brand-light)] transition-colors">
+              Architecture Center
+            </Link>
+            <Link href="/resources/docs" className="hover:text-[var(--brand-light)] transition-colors">
+              Documentation
+            </Link>
+            <Link href="/resources/downloads" className="hover:text-[var(--brand-light)] transition-colors">
+              Downloads
+            </Link>
+            <Link href="/contact#contact-form" className="hover:text-[var(--brand-light)] transition-colors">
+              Contact Sales
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${scrolled ? "py-2.5" : "py-3"}`}>
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center shrink-0" aria-label="KYBER home">
             <Image
@@ -209,27 +241,24 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
               type="button"
               onClick={() => { setSearchOpen(true); setSearchQuery(""); }}
               aria-label="Search (Ctrl+K)"
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-colors text-sm ${
-                darkNav
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-colors text-sm ${darkNav
                   ? "border-white/15 text-white/60 hover:text-white hover:border-white/30"
                   : "border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--border-strong)]"
-              }`}
+                }`}
             >
               <Search className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden xl:inline">Search</span>
-              <kbd className={`hidden xl:inline text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                darkNav
+              <kbd className={`hidden xl:inline text-[10px] font-mono px-1.5 py-0.5 rounded ${darkNav
                   ? "bg-white/10 text-white/50"
                   : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
-              }`}>⌘&nbsp;K</kbd>
+                }`}>⌘&nbsp;K</kbd>
             </button>
             <Link
               href="#product-highlights"
-              className={`text-sm px-3 py-2 transition-colors ${
-                darkNav
+              className={`text-sm px-3 py-2 transition-colors ${darkNav
                   ? "text-white/80 hover:text-white"
                   : "text-[var(--text-secondary)] hover:text-[var(--brand)]"
-              }`}
+                }`}
             >
               Platform
             </Link>
@@ -263,40 +292,64 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
 
       {activeMenu && (
         <div
-          className="hidden lg:block absolute top-full left-0 right-0 bg-white border-b border-[var(--border)] shadow-sm"
+          className="hidden lg:block absolute top-full left-0 right-0 bg-white border-b border-[var(--border)] shadow-[0_16px_40px_rgba(7,27,51,0.12)]"
           onMouseEnter={() => setActiveMenu(activeMenu)}
           onMouseLeave={() => setActiveMenu(null)}
         >
           <div className="max-w-7xl mx-auto px-6 py-8">
             {activeMenu === "products" && (
-              <div className="grid grid-cols-4 gap-8">
-                {NAV_STRUCTURE.products.map((cat) => (
-                  <div key={cat.category}>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-3 pb-2 border-b border-[var(--border)]">
-                      {cat.category}
-                    </p>
-                    <div className="space-y-1">
-                      {cat.items.map((item) => (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => setActiveMenu(null)}
-                          className="group block p-2 rounded-md hover:bg-[var(--brand-soft)] transition-colors"
-                        >
-                          <div className="text-sm font-medium text-[var(--text)] group-hover:text-[var(--brand)] transition-colors">{item.name}</div>
-                          <div className="text-xs text-[var(--text-muted)] mt-0.5">{item.desc}</div>
-                        </Link>
-                      ))}
+              <div>
+                <div className="grid grid-cols-4 gap-8">
+                  {NAV_STRUCTURE.products.map((cat) => (
+                    <div key={cat.category}>
+                      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--brand)] mb-3 pb-2 border-b border-[var(--border)]">
+                        {cat.category}
+                      </p>
+                      <div className="space-y-1">
+                        {cat.items.map((item) => (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setActiveMenu(null)}
+                            className="group block p-2 rounded hover:bg-[var(--brand-soft)] transition-colors"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-semibold text-[var(--text)] group-hover:text-[var(--brand)] transition-colors">
+                                {item.name}
+                              </span>
+                              {item.code && (
+                                <span className="font-mono text-[10px] font-medium px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-muted)] group-hover:bg-white group-hover:text-[var(--brand)] transition-colors">
+                                  {item.code}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs text-[var(--text-muted)] mt-0.5 line-clamp-1">{item.desc}</div>
+                          </Link>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
+                <div className="mt-6 pt-4 border-t border-[var(--border)] flex items-center justify-between text-xs">
+                  <span className="text-[var(--text-muted)]">
+                    Unified compute, storage, security &amp; AI observability for enterprise data centers.
+                  </span>
+                  <Link
+                    href="/#portfolio"
+                    onClick={() => setActiveMenu(null)}
+                    className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand)] hover:underline"
+                  >
+                    Explore Full Product Matrix
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
             )}
             {activeMenu === "solutions" && (
               <div className="grid grid-cols-3 gap-4">
                 {NAV_STRUCTURE.solutions.map((item) => (
-                  <Link key={item.href} href={item.href} onClick={() => setActiveMenu(null)} className="p-4 rounded-lg border border-[var(--border)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] transition-colors">
-                    <div className="text-sm font-medium">{item.title}</div>
+                  <Link key={item.href} href={item.href} onClick={() => setActiveMenu(null)} className="group p-4 rounded border border-[var(--border)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] transition-colors">
+                    <div className="text-sm font-semibold text-[var(--text)] group-hover:text-[var(--brand)] transition-colors">{item.title}</div>
                     <div className="text-xs text-[var(--text-muted)] mt-1">{item.desc}</div>
                   </Link>
                 ))}
@@ -305,8 +358,8 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
             {activeMenu === "resources" && (
               <div className="grid grid-cols-3 gap-4">
                 {visibleResources.map((item) => (
-                  <Link key={item.href} href={item.href} onClick={() => setActiveMenu(null)} className="p-4 rounded-lg border border-[var(--border)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] transition-colors">
-                    <div className="text-sm font-medium">{item.title}</div>
+                  <Link key={item.href} href={item.href} onClick={() => setActiveMenu(null)} className="group p-4 rounded border border-[var(--border)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] transition-colors">
+                    <div className="text-sm font-semibold text-[var(--text)] group-hover:text-[var(--brand)] transition-colors">{item.title}</div>
                     <div className="text-xs text-[var(--text-muted)] mt-1">{item.desc}</div>
                   </Link>
                 ))}
@@ -376,11 +429,10 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
 
       {mobileOpen && (
         <div
-          className={`lg:hidden border-b px-6 py-6 space-y-6 max-h-[80vh] overflow-y-auto ${
-            darkNav
+          className={`lg:hidden border-b px-6 py-6 space-y-6 max-h-[80vh] overflow-y-auto ${darkNav
               ? "bg-[var(--bg-dark)] border-white/10 text-white"
               : "bg-white border-[var(--border)]"
-          }`}
+            }`}
         >
           {NAV_STRUCTURE.products.map((cat) => (
             <div key={cat.category} className="space-y-2">

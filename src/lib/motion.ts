@@ -8,6 +8,16 @@ export function prefersReducedMotion(): boolean {
 /** Confident deceleration — used across scroll reveals and hovers */
 export const easeOut: Transition["ease"] = [0.16, 1, 0.3, 1];
 
+export const EXPO_TRANSITION: Transition = {
+  duration: 0.55,
+  ease: [0.16, 1, 0.3, 1],
+};
+
+export const SNAPPY_TRANSITION: Transition = {
+  duration: 0.26,
+  ease: [0.16, 1, 0.3, 1],
+};
+
 export const fadeUp: Variants = {
   hidden: { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0 },

@@ -1,6 +1,7 @@
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import HeroSection from "@/components/sections/HeroSection";
+import VendorPortfolioSection from "@/components/sections/VendorPortfolioSection";
 import PowerfulTechSection from "@/components/sections/PowerfulTechSection";
 import ProductsCategorySection from "@/components/sections/ProductsCategorySection";
 import ResourcesSection from "@/components/sections/ResourcesSection";
@@ -11,6 +12,7 @@ export default function Home() {
     <main className="relative bg-[var(--bg)] min-h-screen text-[var(--text)]">
       <Navbar overDarkHero />
       <HeroSection />
+      <VendorPortfolioSection />
       <PowerfulTechSection />
       <ProductsCategorySection />
       <ResourcesSection />
