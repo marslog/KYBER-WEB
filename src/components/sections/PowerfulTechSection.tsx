@@ -29,7 +29,7 @@ export default function PowerfulTechSection() {
     <section
       id="why-kyber"
       data-product="hardware"
-      className="hardware-showcase section-shell border-b border-[var(--border)] enterprise-section"
+      className="scroll-mt-24 hardware-showcase section-shell border-b border-[var(--border)] enterprise-section"
     >
       <div className="hardware-showcase__atmosphere" aria-hidden />
 

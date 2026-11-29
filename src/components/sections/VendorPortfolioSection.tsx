@@ -59,7 +59,7 @@ export default function VendorPortfolioSection() {
       {/* ── H3C-Style Tabbed Product Portfolio Matrix ── */}
       <section
         id="portfolio"
-        className="section-shell bg-white border-b border-[var(--border)] py-16 lg:py-20"
+        className="scroll-mt-24 section-shell bg-white border-b border-[var(--border)] py-16 lg:py-20"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-8">
@@ -162,6 +162,38 @@ export default function VendorPortfolioSection() {
                 </motion.div>
               );
             })}
+
+            {activeCategory === "all" && (
+              <Link
+                href="/resources/architecture"
+                className="group relative sm:col-span-2 flex flex-col justify-between bg-[var(--bg-subtle)] border border-[var(--border)] rounded p-5 hover:border-[var(--brand)] hover:bg-white hover:shadow-[0_10px_28px_rgba(11,15,23,0.06)] transition-all duration-200"
+              >
+                <span
+                  className="absolute inset-x-0 top-0 h-[2px] bg-[var(--brand)] opacity-0 group-hover:opacity-100 transition-opacity"
+                  aria-hidden="true"
+                />
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--brand)]">
+                      Reference Architecture
+                    </span>
+                    <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-white text-[var(--text-muted)] border border-[var(--border)]">
+                      ARCH-DOCS
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-[var(--text)] group-hover:text-[var(--brand)] transition-colors">
+                    Architecture Center &amp; Validated Designs
+                  </h3>
+                  <p className="text-xs text-[var(--text-secondary)] mt-2 leading-relaxed max-w-lg">
+                    Explore validated cluster topologies, SCVM storage blueprints, and multi-site disaster recovery designs for enterprise deployments.
+                  </p>
+                </div>
+                <div className="mt-5 pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs font-semibold text-[var(--brand)]">
+                  <span>View Architecture Center</span>
+                  <ArrowRight className="kyber-arrow w-3.5 h-3.5" aria-hidden="true" />
+                </div>
+              </Link>
+            )}
           </div>
         </div>
       </section>
@@ -169,7 +201,7 @@ export default function VendorPortfolioSection() {
       {/* ── H3C-Style Enterprise & Scenario Solutions Matrix ── */}
       <section
         id="solutions-matrix"
-        className="section-shell bg-[var(--bg-subtle)] border-b border-[var(--border)] py-16 lg:py-20"
+        className="scroll-mt-24 section-shell bg-[var(--bg-subtle)] border-b border-[var(--border)] py-16 lg:py-20"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10">

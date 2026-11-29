@@ -9,7 +9,7 @@ export default function ProductsCategorySection() {
   return (
     <section
       id="kyber-ref"
-      className="kyber-ref section-shell bg-white border-b border-[var(--border)] enterprise-section"
+      className="scroll-mt-24 kyber-ref section-shell bg-white border-b border-[var(--border)] enterprise-section"
     >
       <div className="kyber-ref__atmosphere" aria-hidden />
 

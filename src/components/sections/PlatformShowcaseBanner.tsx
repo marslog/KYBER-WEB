@@ -48,7 +48,7 @@ const HERO_SLIDES: HeroSlide[] = [
       "Unified compute, distributed storage, and software-defined networking on standard x86 servers — built for mission-critical enterprise workloads.",
     primaryCta: { label: "Explore KYBER HCI", href: "/products/hci" },
     secondaryCta: { label: "Architecture Center", href: "/resources/architecture" },
-    image: "/assets/screenshots/kyber-hci-hero-showcase.jpg",
+    image: "/assets/screenshots/kyber-hci-dashboard.png",
     imageAlt: "KYBER HCI unified management console",
     specBadge: "KSV + KSAN + SDN",
     accentVar: "var(--brand-light)",
@@ -82,8 +82,8 @@ const HERO_SLIDES: HeroSlide[] = [
       "Behavioral threat detection, automated workload isolation, and immutable snapshot recovery built directly into the KYBER hypervisor layer.",
     primaryCta: { label: "Explore KRG Guard", href: "/products/krg" },
     secondaryCta: { label: "Ransomware Resilience", href: "/solutions/ransomware-resilience" },
-    image: "/assets/screenshots/kyber-hci-hero-showcase.jpg",
-    imageAlt: "KYBER Ransomware Guard security layer",
+    image: "/assets/screenshots/kyber-vm-migration-wizard.png",
+    imageAlt: "KYBER Ransomware Guard and workload protection",
     specBadge: "Zero-Trust + Immutable Snapshots",
     accentVar: "var(--brand-light)",
   },
@@ -99,7 +99,7 @@ const HERO_SLIDES: HeroSlide[] = [
       "Pre-validated 1U and 2U enterprise appliances for rapid cluster deployment, or deploy KYBER software-defined on your existing x86 fleet.",
     primaryCta: { label: "View Hardware", href: "/#why-kyber" },
     secondaryCta: { label: "Contact Architects", href: "/contact#contact-form" },
-    image: "/assets/screenshots/marsloq-hero-showcase.jpg",
+    image: "/assets/screenshots/kyber-hci-cluster-3d.png",
     imageAlt: "KYBER and MARSLOQ enterprise hardware appliances",
     specBadge: "1U / 2U Turnkey + Bring-Your-Own-x86",
     accentVar: "var(--marsloq-accent)",
@@ -164,7 +164,7 @@ export default function PlatformShowcaseBanner() {
     <>
       <section
         id="platform-showcase"
-        className="platform-showcase-banner relative overflow-hidden pt-28 lg:pt-36"
+        className="platform-showcase-banner relative overflow-hidden pt-24 lg:pt-36"
         aria-label="KYBER platform showcase"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
@@ -201,8 +201,8 @@ export default function PlatformShowcaseBanner() {
                   exit={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -10 }}
                   transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
                 >
-                  <div className="mb-4">
-                    <span className="font-mono text-xs font-medium uppercase tracking-[0.14em] text-white/60">
+                  <div className="mb-3 sm:mb-4">
+                    <span className="font-mono text-[10px] sm:text-xs font-medium uppercase tracking-[0.1em] sm:tracking-[0.14em] text-white/60">
                       {current.category}
                     </span>
                   </div>

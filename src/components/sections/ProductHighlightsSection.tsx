@@ -29,7 +29,7 @@ export default function ProductHighlightsSection() {
   const reducedMotion = useReducedMotion();
 
   return (
-    <section id="product-highlights" className="platform-showcase">
+    <section id="product-highlights" className="scroll-mt-24 platform-showcase">
       <div className="platform-showcase__header section-shell">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
