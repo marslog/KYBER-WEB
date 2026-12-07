@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { isAllowedOrigin } from "@/lib/apiSecurity";
 import { deleteIsoRecord, updateIsoRecord } from "@/lib/isoStore";
 import type { IsoInput } from "@/lib/isoStore";
+import { isPortalAdmin } from "@/lib/portalSession";
 import { getPortalSessionFromCookies } from "@/lib/portalSessionServer";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
 function unauthorized() {
   return NextResponse.json(
-    { error: "Login required to access ISO downloads." },
+    { error: "Admin privileges required to modify ISO downloads." },
     { status: 403, headers: NO_STORE },
   );
 }
@@ -23,7 +24,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 
   const session = await getPortalSessionFromCookies();
-  if (!session?.username) return unauthorized();
+  if (!session?.username || !isPortalAdmin(session)) return unauthorized();
 
   const { id } = await context.params;
 
@@ -62,7 +63,7 @@ export async function DELETE(request: Request, context: RouteContext) {
   }
 
   const session = await getPortalSessionFromCookies();
-  if (!session?.username) return unauthorized();
+  if (!session?.username || !isPortalAdmin(session)) return unauthorized();
 
   const { id } = await context.params;
 

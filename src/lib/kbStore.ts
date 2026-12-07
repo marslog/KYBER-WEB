@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from "fs/promises";
+import os from "os";
 import path from "path";
 import { randomUUID } from "crypto";
 
@@ -29,6 +30,7 @@ interface KbStoreFile {
 }
 
 const STORE_PATH = path.join(process.cwd(), "data", "kb-posts.json");
+const TMP_STORE_PATH = path.join(os.tmpdir(), "kyber-kb-posts.json");
 
 let memoryStore: KbStoreFile | null = null;
 
@@ -282,15 +284,33 @@ Outputs an audit receipt certified for submission to court or regulatory inspect
 
 async function persistStore(store: KbStoreFile): Promise<void> {
   memoryStore = store;
+  const serialized = JSON.stringify(store, null, 2);
   try {
     await mkdir(path.dirname(STORE_PATH), { recursive: true });
-    await writeFile(/*turbopackIgnore: true*/ STORE_PATH, JSON.stringify(store, null, 2), "utf8");
+    await writeFile(/*turbopackIgnore: true*/ STORE_PATH, serialized, "utf8");
+    return;
   } catch {
-    // Read-only filesystem fallback
+    // Serverless read-only filesystem (/var/task): fall back to /tmp so SSR & API share warm state
+  }
+  try {
+    await writeFile(/*turbopackIgnore: true*/ TMP_STORE_PATH, serialized, "utf8");
+  } catch {
+    // In-memory fallback
   }
 }
 
 export async function loadKbStore(): Promise<KbStoreFile> {
+  try {
+    const tmpRaw = await readFile(/*turbopackIgnore: true*/ TMP_STORE_PATH, "utf8");
+    const tmpParsed = JSON.parse(tmpRaw) as KbStoreFile;
+    if (tmpParsed?.version === 1 && Array.isArray(tmpParsed.items)) {
+      memoryStore = tmpParsed;
+      return tmpParsed;
+    }
+  } catch {
+    // No /tmp override yet; check committed store
+  }
+
   try {
     const raw = await readFile(/*turbopackIgnore: true*/ STORE_PATH, "utf8");
     const parsed = JSON.parse(raw) as KbStoreFile;
@@ -331,6 +351,13 @@ export async function createKbPost(
   const id = `kb-${randomUUID().slice(0, 8)}`;
   const slug = `${slugify(input.title)}-${id.slice(3)}`;
 
+  const cleanPreview = input.content
+    .replace(/^\[[^\]]+\]:\s*\S+\s*$/gm, "")
+    .replace(/!\[([^\]]*)\](?:\([^)]+\)|\[[^\]]+\])/g, "$1")
+    .replace(/[#*`>-]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
   const post: KbPost = {
     id,
     title: input.title.trim(),
@@ -339,7 +366,7 @@ export async function createKbPost(
     tags: Array.isArray(input.tags)
       ? input.tags.map((t) => t.trim()).filter(Boolean)
       : [],
-    summary: input.summary.trim() || input.content.slice(0, 160).replace(/\n/g, " "),
+    summary: input.summary.trim() || cleanPreview.slice(0, 160),
     content: input.content.trim(),
     author,
     createdAt: now,

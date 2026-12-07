@@ -168,8 +168,7 @@ export const KYBER_KNOWLEDGE_TOPICS: KnowledgeTopic[] = [
 - Call our direct line: **+6699-105-3888** or **+6664-642-3617**
 - Email: **supawat@kyber-it.com**`,
     relatedLinks: [
-      { label: "Contact Sales Form", href: "/contact" },
-      { label: "Register Project", href: "/register" }
+      { label: "Contact Sales Form", href: "/contact" }
     ]
   },
   {

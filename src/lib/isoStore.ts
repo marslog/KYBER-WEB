@@ -50,50 +50,9 @@ function todayYmd(): string {
 }
 
 function createSeedStore(): IsoStoreFile {
-  const timestamp = nowIso();
   return {
     version: 1,
-    items: [
-      {
-        id: randomUUID(),
-        name: "KYBER HCI OS",
-        version: "5.2.1",
-        sha256:
-          "a3f8c2d4e1b90f6572c84a5b9d3e7f1a2c0d4e6f8b2a4c6d8e0f2a4b6c8d0e2",
-        downloadUrl: "/contact#get-a-quote",
-        uploadDate: "2026-08-15",
-        notes: "Stable production release for KYBER HCI nodes.",
-        createdBy: "kyber",
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      },
-      {
-        id: randomUUID(),
-        name: "KYBER KSV Hypervisor",
-        version: "4.1.0",
-        sha256:
-          "b7e2d0c4f6a8e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4c6e8",
-        downloadUrl: "/contact#get-a-quote",
-        uploadDate: "2026-07-22",
-        notes: "Includes VMware OVA/OVF import enhancements.",
-        createdBy: "kyber",
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      },
-      {
-        id: randomUUID(),
-        name: "MARSLOQ Appliance ISO",
-        version: "3.0.5",
-        sha256:
-          "c1d3e5f7a9b1c3d5e7f9a1b3c5d7e9f1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1",
-        downloadUrl: "/contact#get-a-quote",
-        uploadDate: "2026-09-01",
-        notes: "MARSLOQ with bundled Grok parser and Thai LLM assistant.",
-        createdBy: "kyber",
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      },
-    ],
+    items: [],
   };
 }
 
@@ -160,6 +119,9 @@ export async function createIsoRecord(
   createdBy: string,
 ): Promise<IsoRecord> {
   if (!input.name.trim()) throw new Error("ISO name is required.");
+  if (!input.downloadUrl || !input.downloadUrl.trim()) {
+    throw new Error("Download link URL is required.");
+  }
 
   const store = await loadStore();
   const timestamp = nowIso();
@@ -169,10 +131,10 @@ export async function createIsoRecord(
     name: input.name.trim(),
     version: input.version.trim(),
     sha256: input.sha256 ? input.sha256.trim().toLowerCase() : "",
-    downloadUrl: input.downloadUrl ? input.downloadUrl.trim() : `/api/iso-downloads/${recordId}/download`,
+    downloadUrl: input.downloadUrl.trim(),
     fileName: input.fileName?.trim() || undefined,
-    fileSize: typeof input.fileSize === "number" ? input.fileSize : undefined,
-    filePath: input.filePath?.trim() || undefined,
+    fileSize: typeof input.fileSize === "number" && input.fileSize > 0 ? input.fileSize : undefined,
+    filePath: undefined,
     uploadDate: input.uploadDate || todayYmd(),
     notes: input.notes.trim(),
     createdBy,

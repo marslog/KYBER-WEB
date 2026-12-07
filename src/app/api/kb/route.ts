@@ -2,7 +2,13 @@ import { NextResponse } from "next/server";
 import { isAllowedOrigin } from "@/lib/apiSecurity";
 import { getPortalSessionFromCookies } from "@/lib/portalSessionServer";
 import { isPortalAdmin } from "@/lib/portalSession";
-import { createKbPost, listKbPosts, type KbPostInput } from "@/lib/kbStore";
+import {
+  createKbPost,
+  deleteKbPost,
+  listKbPosts,
+  updateKbPost,
+  type KbPostInput,
+} from "@/lib/kbStore";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -44,7 +50,6 @@ export async function POST(request: Request) {
   const session = await getPortalSessionFromCookies();
   if (!session) return unauthorized();
 
-  // Enforce Admin-only creation
   if (!isPortalAdmin(session)) {
     return forbidden("Read-only access: Admin privileges are required to create Knowledge Base posts.");
   }
@@ -84,6 +89,76 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, post }, { status: 201, headers: NO_STORE });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to create Knowledge Base post.";
+    return NextResponse.json({ error: message }, { status: 400, headers: NO_STORE });
+  }
+}
+
+export async function PUT(request: Request) {
+  if (!isAllowedOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin." }, { status: 403, headers: NO_STORE });
+  }
+
+  const session = await getPortalSessionFromCookies();
+  if (!session) return unauthorized();
+
+  if (!isPortalAdmin(session)) {
+    return forbidden("Read-only access: Admin privileges are required to edit Knowledge Base posts.");
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id")?.trim();
+  if (!id) {
+    return NextResponse.json({ error: "Missing post id." }, { status: 400, headers: NO_STORE });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400, headers: NO_STORE });
+  }
+
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid payload body." }, { status: 400, headers: NO_STORE });
+  }
+
+  const raw = body as Partial<KbPostInput>;
+
+  try {
+    const updated = await updateKbPost(id, raw, session.username);
+    return NextResponse.json({ ok: true, post: updated }, { headers: NO_STORE });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to update post.";
+    return NextResponse.json({ error: message }, { status: 400, headers: NO_STORE });
+  }
+}
+
+export async function DELETE(request: Request) {
+  if (!isAllowedOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin." }, { status: 403, headers: NO_STORE });
+  }
+
+  const session = await getPortalSessionFromCookies();
+  if (!session) return unauthorized();
+
+  if (!isPortalAdmin(session)) {
+    return forbidden("Read-only access: Admin privileges are required to delete Knowledge Base posts.");
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id")?.trim();
+  if (!id) {
+    return NextResponse.json({ error: "Missing post id." }, { status: 400, headers: NO_STORE });
+  }
+
+  try {
+    const success = await deleteKbPost(id);
+    if (!success) {
+      return NextResponse.json({ error: "Post not found or already deleted." }, { status: 404, headers: NO_STORE });
+    }
+    return NextResponse.json({ ok: true, deletedId: id }, { headers: NO_STORE });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to delete post.";
     return NextResponse.json({ error: message }, { status: 400, headers: NO_STORE });
   }
 }

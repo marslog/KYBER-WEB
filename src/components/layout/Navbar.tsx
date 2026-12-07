@@ -9,7 +9,7 @@ import { NAV_STRUCTURE } from "@/data/platformData";
 import PortalLoginMenu from "@/components/layout/PortalLoginMenu";
 import { usePortalAuth } from "@/hooks/usePortalAuth";
 import { KNOWLEDGE_BASE_HREF } from "@/data/portalAccess";
-import { ADMIN_NAV, ADMIN_NAV_ITEMS, ISO_DOWNLOADS_NAV, KNOWLEDGE_BASE_NAV, REGISTER_NAV, REGISTER_NAV_ITEMS } from "@/lib/portalSession";
+import { ADMIN_NAV, ADMIN_NAV_ITEMS, ISO_DOWNLOADS_NAV, KNOWLEDGE_BASE_NAV } from "@/lib/portalSession";
 
 // Flat search index built from nav structure
 const SEARCH_INDEX = [
@@ -65,7 +65,6 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
   const { authenticated, isAdmin, logout } = usePortalAuth();
   const searchParams = useSearchParams();
   const visibleResources = filterResourcesForAuth(authenticated);
-  const showRegisterMenu = authenticated;
 
   const searchResults = searchQuery.trim().length > 1
     ? SEARCH_INDEX.filter(
@@ -197,22 +196,6 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
                   Portal
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform ${activeMenu === "portal" ? "rotate-180" : ""}`}
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-            )}
-            {showRegisterMenu && (
-              <div onMouseEnter={() => setActiveMenu("register")}>
-                <button
-                  type="button"
-                  aria-expanded={activeMenu === "register"}
-                  aria-haspopup="true"
-                  className={navLinkClass(activeMenu === "register")}
-                >
-                  {REGISTER_NAV.label}
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform ${activeMenu === "register" ? "rotate-180" : ""}`}
                     aria-hidden="true"
                   />
                 </button>
@@ -383,21 +366,6 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
                 ))}
               </div>
             )}
-            {showRegisterMenu && activeMenu === "register" && (
-              <div className="grid grid-cols-2 gap-4 max-w-xl">
-                {REGISTER_NAV_ITEMS.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setActiveMenu(null)}
-                    className="p-4 rounded-lg border border-[var(--border)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] transition-colors"
-                  >
-                    <div className="text-sm font-medium">{item.label}</div>
-                    <div className="text-xs text-[var(--text-muted)] mt-1">{item.description}</div>
-                  </Link>
-                ))}
-              </div>
-            )}
             {isAdmin && activeMenu === "admin" && (
               <div className="grid grid-cols-2 gap-4 max-w-xl">
                 {ADMIN_NAV_ITEMS.map((item) => (
@@ -475,23 +443,6 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
                 { href: KNOWLEDGE_BASE_NAV.href, label: KNOWLEDGE_BASE_NAV.label },
                 { href: ISO_DOWNLOADS_NAV.href, label: ISO_DOWNLOADS_NAV.label },
               ].map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`block text-sm font-medium ${darkNav ? "text-white" : "text-[var(--brand)]"}`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          )}
-          {showRegisterMenu && (
-            <div className="space-y-3">
-              <p className={`text-xs font-semibold uppercase tracking-wider ${darkNav ? "text-white/60" : "text-[var(--text-muted)]"}`}>
-                {REGISTER_NAV.label}
-              </p>
-              {REGISTER_NAV_ITEMS.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
