@@ -255,12 +255,52 @@ function AddIsoModal({ onClose, onAdded }: AddModalProps) {
     status: string;
   } | null>(null);
   const [error, setError] = useState("");
+  const [hashingSha, setHashingSha] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const xhrRef = useRef<XMLHttpRequest | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const activeUploadIdRef = useRef<string | null>(null);
 
   const set = (key: string, val: string) => setForm((f) => ({ ...f, [key]: val }));
+
+  const handleComputeShaFromFile = async () => {
+    if (!selectedFile || hashingSha || saving) return;
+    setHashingSha(true);
+    setError("");
+    const ac = new AbortController();
+    abortRef.current = ac;
+    try {
+      setUploadProgress({
+        percent: 0,
+        loaded: 0,
+        total: selectedFile.size,
+        status: "Calculating local SHA-256 checksum…",
+      });
+      const digest = await computeFileSha256(
+        selectedFile,
+        (loaded, total) => {
+          const pct = Math.min(Math.round((loaded / total) * 100), 99);
+          setUploadProgress({
+            percent: pct,
+            loaded,
+            total,
+            status: `Calculating local SHA-256 (${pct}%)…`,
+          });
+        },
+        ac.signal,
+      );
+      set("sha256", digest);
+      setUploadProgress(null);
+    } catch (err) {
+      setUploadProgress(null);
+      if (!ac.signal.aborted) {
+        setError(err instanceof Error ? err.message : "Failed to compute SHA-256.");
+      }
+    } finally {
+      setHashingSha(false);
+      abortRef.current = null;
+    }
+  };
 
   const handleFileChange = (f: File | null) => {
     setSelectedFile(f);
@@ -291,7 +331,7 @@ function AddIsoModal({ onClose, onAdded }: AddModalProps) {
   };
 
   const handleCancel = () => {
-    if (saving) {
+    if (saving || hashingSha) {
       abortRef.current?.abort();
       xhrRef.current?.abort();
       cleanupPartialUpload(activeUploadIdRef.current);
@@ -361,41 +401,20 @@ function AddIsoModal({ onClose, onAdded }: AddModalProps) {
     try {
       const hasExternalUrl = Boolean(form.downloadUrl.trim());
 
-      /* ── Mode A: File selected + External Cloud URL -> Local SHA-256 + lightweight JSON (<1 KB, zero 413) ── */
-      if (selectedFile && hasExternalUrl) {
-        setUploadProgress({
-          percent: 0,
-          loaded: 0,
-          total: selectedFile.size,
-          status: "Calculating local SHA-256 checksum…",
-        });
-
-        const computedSha =
-          form.sha256.trim() ||
-          (await computeFileSha256(
-            selectedFile,
-            (loaded, total) => {
-              const pct = Math.min(Math.round((loaded / total) * 100), 99);
-              setUploadProgress({
-                percent: pct,
-                loaded,
-                total,
-                status: `Verifying local SHA-256 (${pct}%)…`,
-              });
-            },
-            ac.signal,
-          ));
-
+      /* ── Mode A: External Cloud URL provided (Vercel Free friendly!) -> Instant <1 KB JSON metadata save, zero binary upload, zero 413 ── */
+      if (hasExternalUrl) {
         const res = await fetch("/api/iso-downloads", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...form,
-            name: form.name.trim() || selectedFile.name.replace(/\.[^/.]+$/, ""),
-            sha256: computedSha,
-            fileName: selectedFile.name,
-            fileSize: selectedFile.size,
+            name:
+              form.name.trim() ||
+              (selectedFile ? selectedFile.name.replace(/\.[^/.]+$/, "") : "KYBER-ISO"),
+            sha256: form.sha256.trim(),
+            fileName: selectedFile?.name,
+            fileSize: selectedFile?.size,
           }),
           signal: ac.signal,
         });
@@ -639,17 +658,40 @@ function AddIsoModal({ onClose, onAdded }: AddModalProps) {
             </div>
             <div className="col-span-2">
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                External Download URL <span className="text-[var(--text-muted)] font-normal">(Optional: S3 / Cloudflare R2 / Google Drive / CDN)</span>
+                External Download URL <span className="text-[var(--text-muted)] font-normal">(Recommended on Vercel Free: Google Drive / R2 / S3 / CDN)</span>
               </label>
               <input
                 value={form.downloadUrl}
                 onChange={(e) => set("downloadUrl", e.target.value)}
-                placeholder="https://storage.kyber-it.com/isos/... or direct cloud link"
+                placeholder="https://drive.google.com/file/d/... or S3 / R2 direct link"
                 className="w-full px-3 py-2.5 rounded-lg border border-[var(--border)] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
               />
               <p className="text-[10px] text-[var(--text-muted)] mt-1">
-                Direct link for production downloads (allows downloading files &gt; 250MB on Vercel).
+                On Vercel Free, paste a cloud link here — the 2.5 GB ISO binary will NOT be uploaded through Vercel (instant save, zero 413 error), while keeping file name &amp; size from the selected file above.
               </p>
+            </div>
+            <div className="col-span-2">
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                  SHA-256 Checksum <span className="text-[var(--text-muted)] font-normal">(Optional)</span>
+                </label>
+                {selectedFile && (
+                  <button
+                    type="button"
+                    onClick={handleComputeShaFromFile}
+                    disabled={hashingSha || saving}
+                    className="text-[11px] font-semibold text-[#ff5c00] hover:underline disabled:opacity-50 cursor-pointer"
+                  >
+                    {hashingSha ? "Computing SHA-256…" : "Compute SHA-256 from selected file"}
+                  </button>
+                )}
+              </div>
+              <input
+                value={form.sha256}
+                onChange={(e) => set("sha256", e.target.value)}
+                placeholder="64-char hex SHA-256 (optional)"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--border)] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)]"
+              />
             </div>
             <div className="col-span-2">
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Notes</label>
@@ -713,17 +755,25 @@ function AddIsoModal({ onClose, onAdded }: AddModalProps) {
             </button>
             <button
               type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 text-sm px-5 py-2 rounded-lg bg-[var(--brand)] text-white hover:bg-[var(--brand)]/90 disabled:opacity-50 transition-colors"
+              disabled={saving || hashingSha}
+              className="inline-flex items-center gap-2 text-sm px-5 py-2 rounded-lg bg-[var(--brand)] text-white hover:bg-[var(--brand)]/90 disabled:opacity-50 transition-colors cursor-pointer"
             >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
+              {saving ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : form.downloadUrl.trim() ? (
+                <Check className="w-4 h-4" />
+              ) : (
+                <UploadCloud className="w-4 h-4" />
+              )}
               {saving
                 ? uploadProgress
                   ? `Uploading… ${uploadProgress.percent}%`
                   : "Saving…"
-                : selectedFile
-                  ? "Upload ISO"
-                  : "Save ISO"}
+                : form.downloadUrl.trim()
+                  ? "Save ISO Link"
+                  : selectedFile
+                    ? "Upload ISO"
+                    : "Save ISO"}
             </button>
           </div>
         </form>

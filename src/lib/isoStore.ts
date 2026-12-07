@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile, unlink } from "fs/promises";
+import os from "os";
 import path from "path";
 import { randomUUID } from "crypto";
 
@@ -36,6 +37,7 @@ interface IsoStoreFile {
 }
 
 const STORE_PATH = path.join(process.cwd(), "data", "iso-downloads.json");
+const TMP_STORE_PATH = path.join(os.tmpdir(), "kyber-iso-downloads.json");
 
 let memoryStore: IsoStoreFile | null = null;
 
@@ -97,15 +99,34 @@ function createSeedStore(): IsoStoreFile {
 
 async function persistStore(store: IsoStoreFile): Promise<void> {
   memoryStore = store;
+  const serialized = JSON.stringify(store, null, 2);
   try {
     await mkdir(path.dirname(STORE_PATH), { recursive: true });
-    await writeFile(/*turbopackIgnore: true*/ STORE_PATH, JSON.stringify(store, null, 2), "utf8");
+    await writeFile(/*turbopackIgnore: true*/ STORE_PATH, serialized, "utf8");
+    return;
   } catch {
-    // Serverless read-only filesystem fallback to memory
+    // Serverless read-only filesystem (/var/task): fall back to /tmp so SSR & API routes share state
+  }
+  try {
+    await writeFile(/*turbopackIgnore: true*/ TMP_STORE_PATH, serialized, "utf8");
+  } catch {
+    // Fallback to in-memory store
   }
 }
 
 async function loadStore(): Promise<IsoStoreFile> {
+  // On serverless (Vercel), check /tmp first if an admin updated records during this warm instance
+  try {
+    const tmpRaw = await readFile(/*turbopackIgnore: true*/ TMP_STORE_PATH, "utf8");
+    const tmpParsed = JSON.parse(tmpRaw) as IsoStoreFile;
+    if (tmpParsed?.version === 1 && Array.isArray(tmpParsed.items)) {
+      memoryStore = tmpParsed;
+      return tmpParsed;
+    }
+  } catch {
+    // No /tmp override yet; read committed data/iso-downloads.json
+  }
+
   try {
     const raw = await readFile(/*turbopackIgnore: true*/ STORE_PATH, "utf8");
     const parsed = JSON.parse(raw) as IsoStoreFile;
