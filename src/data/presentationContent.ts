@@ -229,6 +229,8 @@ export const MARSLOQ_PRESENTATION: PresentationProduct = {
   imageAspect: PRODUCT_HERO_SHOWCASE_ASPECT,
   imageObjectPosition: "center center",
   features: [
+    { id: "mini-soc", title: "Mini SOC by JARVIS AI", icon: "ShieldCheck", description: "Real-time mobile SOC triage, burst-login risk scoring, and natural-language JARVIS AI commands.", bullets: [] },
+    { id: "android-app", title: "Native Android App", icon: "Smartphone", description: "Purpose-built native Android client for instant push alerts and live appliance latency monitoring.", bullets: [] },
     { id: "log-automation", title: "Log Automation", icon: "Activity", description: "Grok parsing, ingestion pipelines, and automated log workflows at scale.", bullets: [] },
     { id: "monitoring", title: "Network Monitor", icon: "Network", description: "SNMP and ICMP monitoring with 120+ ready-to-use device templates.", bullets: [] },
     { id: "ai-security", title: "AI Security", icon: "ShieldCheck", description: "AI-driven threat detection and ISM policy analysis in real time.", bullets: [] },
@@ -236,28 +238,28 @@ export const MARSLOQ_PRESENTATION: PresentationProduct = {
   ],
   licensing: ["Log Analyzer", "Standard", "Advance"],
   showcaseMetrics: [
+    { value: "JARVIS AI", label: "Mini SOC engine" },
+    { value: "Android", label: "Native mobile app" },
     { value: "120+", label: "SNMP templates" },
-    { value: "On-prem", label: "Data stays local" },
-    { value: "1 console", label: "Unified observability" },
   ],
   showcaseHighlights: [
+    {
+      id: "mini-soc",
+      title: "Mini SOC · JARVIS AI",
+      description: "Real-time anomaly alerts, risk scoring, and interactive AI command orb.",
+      icon: "ShieldCheck",
+    },
+    {
+      id: "android-native",
+      title: "Native Android app",
+      description: "Monitor EPS, health scores, and firewall latency from your smartphone.",
+      icon: "Activity",
+    },
     {
       id: "log-automation",
       title: "Log automation",
       description: "Grok parsing and ingestion pipelines at enterprise scale.",
       icon: "Activity",
-    },
-    {
-      id: "monitoring",
-      title: "Network monitor",
-      description: "SNMP and ICMP with 120+ ready device templates.",
-      icon: "Network",
-    },
-    {
-      id: "ai-security",
-      title: "AI security",
-      description: "Threat detection and ISM policy analysis in real time.",
-      icon: "ShieldCheck",
     },
     {
       id: "local-ai",
@@ -267,8 +269,8 @@ export const MARSLOQ_PRESENTATION: PresentationProduct = {
     },
   ],
   showcaseBullets: [
+    "Mini SOC by JARVIS AI with native Android mobile app",
     "OpenSearch indexing with hot, warm, and cold retention",
-    "AI-driven alerting and correlation in real time",
     "Fully on-premise — no cloud dependency required",
   ],
   showcaseUiSlides: [
