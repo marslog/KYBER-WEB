@@ -17,6 +17,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import type { IsoRecord } from "@/lib/isoStore";
+import { computeFileSha256 } from "@/lib/sha256Browser";
 
 /* ─── helpers ─────────────────────────────────────────── */
 function fmtDate(ymd: string) {
@@ -256,6 +257,8 @@ function AddIsoModal({ onClose, onAdded }: AddModalProps) {
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const xhrRef = useRef<XMLHttpRequest | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const activeUploadIdRef = useRef<string | null>(null);
 
   const set = (key: string, val: string) => setForm((f) => ({ ...f, [key]: val }));
 
@@ -275,12 +278,72 @@ function AddIsoModal({ onClose, onAdded }: AddModalProps) {
     }
   };
 
+  const cleanupPartialUpload = (uploadId: string | null) => {
+    if (!uploadId) return;
+    fetch("/api/iso-downloads", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "X-Upload-Phase": "abort",
+        "X-Upload-Id": uploadId,
+      },
+    }).catch(() => {});
+  };
+
   const handleCancel = () => {
-    if (saving && xhrRef.current) {
-      xhrRef.current.abort();
+    if (saving) {
+      abortRef.current?.abort();
+      xhrRef.current?.abort();
+      cleanupPartialUpload(activeUploadIdRef.current);
+      activeUploadIdRef.current = null;
     }
     onClose();
   };
+
+  const sendSingleChunk = (
+    uploadId: string,
+    chunkIndex: number,
+    blob: Blob,
+    baseLoaded: number,
+    totalSize: number,
+  ): Promise<{ status: number; bodyText: string }> =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhrRef.current = xhr;
+      xhr.open("POST", "/api/iso-downloads");
+      xhr.withCredentials = true;
+      xhr.setRequestHeader("Content-Type", "application/octet-stream");
+      xhr.setRequestHeader("X-Upload-Phase", "chunk");
+      xhr.setRequestHeader("X-Upload-Id", uploadId);
+      xhr.setRequestHeader("X-Chunk-Index", String(chunkIndex));
+
+      xhr.upload.onprogress = (evt) => {
+        if (evt.lengthComputable) {
+          const loaded = Math.min(baseLoaded + evt.loaded, totalSize);
+          const pct = Math.min(Math.round((loaded / totalSize) * 100), 98);
+          setUploadProgress({
+            percent: pct,
+            loaded,
+            total: totalSize,
+            status: `Uploading ISO (${pct}%)`,
+          });
+        }
+      };
+
+      xhr.onload = () => {
+        xhrRef.current = null;
+        resolve({ status: xhr.status, bodyText: xhr.responseText });
+      };
+      xhr.onerror = () => {
+        xhrRef.current = null;
+        reject(new Error("Network error during chunk upload."));
+      };
+      xhr.onabort = () => {
+        xhrRef.current = null;
+        reject(new Error("Upload cancelled."));
+      };
+      xhr.send(blob);
+    });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -292,88 +355,165 @@ function AddIsoModal({ onClose, onAdded }: AddModalProps) {
     setError("");
     setUploadProgress(null);
 
+    const ac = new AbortController();
+    abortRef.current = ac;
+
     try {
-      if (selectedFile) {
+      const hasExternalUrl = Boolean(form.downloadUrl.trim());
+
+      /* ── Mode A: File selected + External Cloud URL -> Local SHA-256 + lightweight JSON (<1 KB, zero 413) ── */
+      if (selectedFile && hasExternalUrl) {
         setUploadProgress({
           percent: 0,
           loaded: 0,
           total: selectedFile.size,
-          status: "Starting upload…",
+          status: "Calculating local SHA-256 checksum…",
         });
 
-        await new Promise<void>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhrRef.current = xhr;
-          xhr.open("POST", "/api/iso-downloads");
-          xhr.withCredentials = true;
-          xhr.setRequestHeader("Content-Type", "application/octet-stream");
-          xhr.setRequestHeader("X-ISO-FileName", encodeURIComponent(selectedFile.name));
-          xhr.setRequestHeader("X-ISO-Name", encodeURIComponent(form.name || selectedFile.name.replace(/\.[^/.]+$/, "")));
-          xhr.setRequestHeader("X-ISO-Version", encodeURIComponent(form.version));
-          xhr.setRequestHeader("X-ISO-Date", form.uploadDate);
-          xhr.setRequestHeader("X-ISO-Notes", encodeURIComponent(form.notes));
-          xhr.setRequestHeader("X-ISO-DownloadUrl", encodeURIComponent(form.downloadUrl || ""));
-          xhr.setRequestHeader("X-ISO-FileSize", String(selectedFile.size));
-
-          xhr.upload.onprogress = (evt) => {
-            if (evt.lengthComputable) {
-              const pct = Math.min(Math.round((evt.loaded / evt.total) * 100), 99);
+        const computedSha =
+          form.sha256.trim() ||
+          (await computeFileSha256(
+            selectedFile,
+            (loaded, total) => {
+              const pct = Math.min(Math.round((loaded / total) * 100), 99);
               setUploadProgress({
                 percent: pct,
-                loaded: evt.loaded,
-                total: evt.total,
-                status: pct >= 99 ? "Finalizing & verifying checksum…" : `Uploading ISO (${pct}%)`,
+                loaded,
+                total,
+                status: `Verifying local SHA-256 (${pct}%)…`,
               });
-            }
-          };
+            },
+            ac.signal,
+          ));
 
-          xhr.onload = () => {
-            xhrRef.current = null;
-            if (xhr.status >= 200 && xhr.status < 300) {
-              try {
-                const data = JSON.parse(xhr.responseText) as { ok?: boolean; record?: IsoRecord; error?: string };
-                if (data.ok && data.record) {
-                  setUploadProgress({
-                    percent: 100,
-                    loaded: selectedFile.size,
-                    total: selectedFile.size,
-                    status: "Upload complete!",
-                  });
-                  onAdded(data.record);
-                  resolve();
-                } else {
-                  reject(new Error(data.error || "Failed to upload ISO."));
-                }
-              } catch {
-                reject(new Error("Invalid server response."));
-              }
-            } else {
-              try {
-                const data = JSON.parse(xhr.responseText) as { error?: string };
-                reject(new Error(data.error || `Server responded with status ${xhr.status}`));
-              } catch {
-                reject(new Error(`Server error (${xhr.status}).`));
-              }
-            }
-          };
-
-          xhr.onerror = () => {
-            xhrRef.current = null;
-            reject(new Error("Network error during upload."));
-          };
-          xhr.onabort = () => {
-            xhrRef.current = null;
-            reject(new Error("Upload cancelled."));
-          };
-
-          xhr.send(selectedFile);
+        const res = await fetch("/api/iso-downloads", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...form,
+            name: form.name.trim() || selectedFile.name.replace(/\.[^/.]+$/, ""),
+            sha256: computedSha,
+            fileName: selectedFile.name,
+            fileSize: selectedFile.size,
+          }),
+          signal: ac.signal,
         });
+        const data = (await res.json()) as { ok?: boolean; record?: IsoRecord; error?: string };
+        if (!res.ok || !data.ok || !data.record) {
+          setError(data.error ?? "Failed to save ISO record.");
+          return;
+        }
+        onAdded(data.record);
+        return;
+      }
+
+      /* ── Mode B: Direct File Upload -> Proxy-safe Chunked Upload (2 MB chunks, auto-fallback 768 KB on 413) ── */
+      if (selectedFile) {
+        const uploadId =
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        activeUploadIdRef.current = uploadId;
+
+        setUploadProgress({
+          percent: 0,
+          loaded: 0,
+          total: selectedFile.size,
+          status: "Starting chunked upload…",
+        });
+
+        let chunkSize = 2 * 1024 * 1024; // 2 MB default (safe for Vercel 4.5MB & Cloudflare 100MB)
+        let offset = 0;
+        let chunkIndex = 0;
+
+        while (offset < selectedFile.size) {
+          if (ac.signal.aborted) {
+            throw new Error("Upload cancelled.");
+          }
+
+          const end = Math.min(offset + chunkSize, selectedFile.size);
+          const slice = selectedFile.slice(offset, end);
+          const result = await sendSingleChunk(uploadId, chunkIndex, slice, offset, selectedFile.size);
+
+          // Automatic fallback if a strict Nginx reverse proxy enforces client_max_body_size 1m
+          if (result.status === 413 && chunkSize > 768 * 1024) {
+            chunkSize = 768 * 1024;
+            continue;
+          }
+
+          if (result.status < 200 || result.status >= 300) {
+            cleanupPartialUpload(uploadId);
+            activeUploadIdRef.current = null;
+            let errMsg = `Server error (${result.status}).`;
+            try {
+              const parsed = JSON.parse(result.bodyText) as { error?: string };
+              if (parsed.error) errMsg = parsed.error;
+            } catch {
+              if (result.status === 413) {
+                errMsg =
+                  "Proxy rejected request size (HTTP 413). Paste an External Download URL (S3 / R2 / Google Drive) below to register this ISO without uploading raw binary through the proxy.";
+              }
+            }
+            throw new Error(errMsg);
+          }
+
+          offset = end;
+          chunkIndex += 1;
+        }
+
+        setUploadProgress({
+          percent: 99,
+          loaded: selectedFile.size,
+          total: selectedFile.size,
+          status: "Finalizing & computing SHA-256 checksum…",
+        });
+
+        const completeRes = await fetch("/api/iso-downloads", {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Upload-Phase": "complete",
+          },
+          body: JSON.stringify({
+            uploadId,
+            fileName: selectedFile.name,
+            name: form.name.trim() || selectedFile.name.replace(/\.[^/.]+$/, ""),
+            version: form.version,
+            sha256: form.sha256,
+            downloadUrl: form.downloadUrl,
+            uploadDate: form.uploadDate,
+            notes: form.notes,
+          }),
+          signal: ac.signal,
+        });
+
+        activeUploadIdRef.current = null;
+        const completeData = (await completeRes.json()) as {
+          ok?: boolean;
+          record?: IsoRecord;
+          error?: string;
+        };
+        if (!completeRes.ok || !completeData.ok || !completeData.record) {
+          throw new Error(completeData.error || "Failed to finalize ISO upload.");
+        }
+
+        setUploadProgress({
+          percent: 100,
+          loaded: selectedFile.size,
+          total: selectedFile.size,
+          status: "Upload complete!",
+        });
+        onAdded(completeData.record);
       } else {
+        /* ── Mode C: Metadata / External URL only ── */
         const res = await fetch("/api/iso-downloads", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(form),
+          signal: ac.signal,
         });
         const data = (await res.json()) as { ok?: boolean; record?: IsoRecord; error?: string };
         if (!res.ok || !data.ok) { setError(data.error ?? "Failed to add ISO."); return; }
@@ -383,6 +523,7 @@ function AddIsoModal({ onClose, onAdded }: AddModalProps) {
       setError(err instanceof Error ? err.message : "Network error. Please try again.");
     } finally {
       setSaving(false);
+      abortRef.current = null;
     }
   };
 
