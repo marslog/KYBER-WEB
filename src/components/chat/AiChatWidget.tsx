@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
   Send,
-  Sparkles,
   Phone,
   Mail,
   RefreshCw,
@@ -15,31 +14,8 @@ import {
 
 function ModernAiIcon({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-    >
-      <defs>
-        <linearGradient id="kyberAiSpark" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#38bdf8" />
-          <stop offset="0.5" stopColor="#0ea5e9" />
-          <stop offset="1" stopColor="#06b6d4" />
-        </linearGradient>
-      </defs>
-      {/* Primary 4-pointed generative intelligence star */}
-      <path
-        d="M12 2.5C12 7.75 7.75 12 2.5 12C7.75 12 12 16.25 12 21.5C12 16.25 16.25 12 21.5 12C16.25 12 12 7.75 12 2.5Z"
-        fill="url(#kyberAiSpark)"
-      />
-      {/* Secondary companion sparkle */}
-      <path
-        d="M19 1.5C19 3.4 17.6 4.8 15.7 4.8C17.6 4.8 19 6.2 19 8.1C19 6.2 20.4 4.8 22.3 4.8C20.4 4.8 19 3.4 19 1.5Z"
-        fill="#bae6fd"
-      />
-      {/* Tertiary micro accent sparkle */}
-      <circle cx="5.5" cy="18.5" r="1.25" fill="#38bdf8" opacity="0.9" />
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
     </svg>
   );
 }
@@ -219,14 +195,10 @@ Feel free to ask me anything about **KYBER HCI**, **MARSLOQ Log & Observability*
         <div className="relative group">
           <button
             onClick={() => setIsOpen(true)}
-            className="flex items-center justify-center w-11 h-11 rounded-full bg-[#0c1424]/90 hover:bg-[#111e38] text-slate-300 hover:text-white border border-cyan-500/30 hover:border-cyan-400/80 shadow-[0_4px_18px_rgba(6,182,212,0.25)] hover:shadow-[0_6px_24px_rgba(6,182,212,0.45)] transition-all duration-200 backdrop-blur-md"
-            aria-label="Open KYBER AI Support Chat"
+            className="flex items-center justify-center w-11 h-11 rounded-full bg-[#0a0a0a] hover:bg-[#262626] text-white border border-white/15 shadow-[0_6px_20px_rgba(10,10,10,0.22)] transition-colors duration-200 cursor-pointer"
+            aria-label="Open KYBER Support Chat"
           >
-            <ModernAiIcon className="w-5 h-5 transition-transform group-hover:scale-110" />
-            <span
-              className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-[#0c1424]"
-              aria-hidden="true"
-            />
+            <ModernAiIcon className="w-4 h-4" />
           </button>
 
           {/* Discreet Hover Tooltip */}
@@ -400,8 +372,7 @@ Feel free to ask me anything about **KYBER HCI**, **MARSLOQ Log & Observability*
 
           {/* Preset Questions Suggestions */}
           <div className="px-3 py-2 bg-[#0d1422] border-t border-white/5">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40 mb-1.5 flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-[var(--brand-light)]" />
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-white/40 mb-1.5">
               <span>{lang === "th" ? "คำถามที่พบบ่อย" : "Suggested questions"}</span>
             </p>
             <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[11px]">

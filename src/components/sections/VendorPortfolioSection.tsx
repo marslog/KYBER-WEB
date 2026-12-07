@@ -3,17 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowRight,
-  Server,
-  HardDrive,
-  ShieldCheck,
-  Activity,
-  RefreshCw,
-  Layers,
-  Lock,
-  Cpu,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { NAV_STRUCTURE } from "@/data/platformData";
 import { staggerContainer, staggerItem, staggerItemReduced } from "@/lib/motion";
 
@@ -25,89 +15,44 @@ const CATEGORY_TABS = [
   })),
 ];
 
-const CATEGORY_ICONS: Record<string, typeof Server> = {
-  Infrastructure: Server,
-  "Data Protection": HardDrive,
-  Security: ShieldCheck,
-  Observability: Activity,
-};
-
-const CATEGORY_STYLES: Record<
-  string,
-  { iconBg: string; iconText: string; badgeBg: string; badgeText: string }
-> = {
-  Infrastructure: {
-    iconBg: "bg-[#fde5cc] group-hover:bg-[#f6851b]",
-    iconText: "text-[#c25e00] group-hover:text-white",
-    badgeBg: "bg-[#fde5cc]/70 border-[#f6851b]/25",
-    badgeText: "text-[#a85400]",
-  },
-  "Data Protection": {
-    iconBg: "bg-[#e6f3fc] group-hover:bg-[#037dd6]",
-    iconText: "text-[#0260a4] group-hover:text-white",
-    badgeBg: "bg-[#e6f3fc]/80 border-[#037dd6]/25",
-    badgeText: "text-[#0260a4]",
-  },
-  Security: {
-    iconBg: "bg-[#f3e8ff] group-hover:bg-[#7c3aed]",
-    iconText: "text-[#6d28d9] group-hover:text-white",
-    badgeBg: "bg-[#f3e8ff]/80 border-[#7c3aed]/25",
-    badgeText: "text-[#6d28d9]",
-  },
-  Observability: {
-    iconBg: "bg-[#fef3c7] group-hover:bg-[#d97706]",
-    iconText: "text-[#b45309] group-hover:text-white",
-    badgeBg: "bg-[#fef3c7]/80 border-[#d97706]/25",
-    badgeText: "text-[#b45309]",
-  },
+const CATEGORY_BADGE_STYLES: Record<string, string> = {
+  Infrastructure: "bg-[#fde5cc]/75 border-[#f6851b]/25 text-[#a85400]",
+  "Data Protection": "bg-[#e6f3fc]/85 border-[#037dd6]/25 text-[#0260a4]",
+  Security: "bg-[#f3e8ff]/85 border-[#7c3aed]/25 text-[#6d28d9]",
+  Observability: "bg-[#fef3c7]/85 border-[#d97706]/25 text-[#b45309]",
 };
 
 const SOLUTION_STYLES = [
   {
     cardBg: "bg-[#d2ff72] border-[#bceb59] text-[#0a0a0a]",
-    iconBg: "bg-[#0a0a0a]/10 text-[#0a0a0a]",
     mutedText: "text-[#0a0a0a]/75",
     divider: "border-black/10",
   },
   {
     cardBg: "bg-[#80b3ff] border-[#66a2ff] text-[#0a0a0a]",
-    iconBg: "bg-[#0a0a0a]/10 text-[#0a0a0a]",
     mutedText: "text-[#0a0a0a]/80",
     divider: "border-black/10",
   },
   {
     cardBg: "bg-[#ffc4a3] border-[#f9ae84] text-[#0a0a0a]",
-    iconBg: "bg-[#0a0a0a]/10 text-[#0a0a0a]",
     mutedText: "text-[#0a0a0a]/80",
     divider: "border-black/10",
   },
   {
     cardBg: "bg-[#e9c1ff] border-[#d8a3f7] text-[#0a0a0a]",
-    iconBg: "bg-[#0a0a0a]/10 text-[#0a0a0a]",
     mutedText: "text-[#0a0a0a]/80",
     divider: "border-black/10",
   },
   {
     cardBg: "bg-white border-[var(--border)] text-[#0a0a0a]",
-    iconBg: "bg-[#f5f5f5] text-[#0a0a0a]",
     mutedText: "text-[#525252]",
     divider: "border-[var(--border)]",
   },
   {
     cardBg: "bg-[#0a0a0a] border-[#262626] text-white",
-    iconBg: "bg-white/10 text-white",
     mutedText: "text-white/75",
     divider: "border-white/15",
   },
-];
-
-const SOLUTION_ICONS = [
-  Layers,
-  RefreshCw,
-  Server,
-  Lock,
-  Activity,
-  Cpu,
 ];
 
 export default function VendorPortfolioSection() {
@@ -125,7 +70,7 @@ export default function VendorPortfolioSection() {
 
   return (
     <>
-      {/* ── Compact Product Portfolio Matrix ── */}
+      {/* ── Compact Product Portfolio Matrix (Typography-first, zero AI icon boxes) ── */}
       <section
         id="portfolio"
         className="scroll-mt-24 section-shell bg-white border-b border-[var(--border)] py-12 lg:py-14"
@@ -185,8 +130,8 @@ export default function VendorPortfolioSection() {
           {/* Compact Product Matrix Grid */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {visibleProducts.map((item) => {
-              const Icon = CATEGORY_ICONS[item.category] ?? Server;
-              const style = CATEGORY_STYLES[item.category] ?? CATEGORY_STYLES.Infrastructure;
+              const badgeClass =
+                CATEGORY_BADGE_STYLES[item.category] ?? CATEGORY_BADGE_STYLES.Infrastructure;
               return (
                 <motion.div
                   key={item.href}
@@ -198,20 +143,13 @@ export default function VendorPortfolioSection() {
                     href={item.href}
                     className="group relative flex flex-col justify-between h-full bg-white border border-[var(--border)] rounded-xl p-3.5 hover:border-[var(--brand)] hover:shadow-[0_8px_20px_rgba(10,10,10,0.06)] transition-all duration-200"
                   >
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${style.iconBg} ${style.iconText}`}
-                        >
-                          <Icon className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                        </span>
-                        <h3 className="text-sm font-bold text-[var(--text)] group-hover:text-[var(--brand)] transition-colors truncate">
-                          {item.name}
-                        </h3>
-                      </div>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <h3 className="text-sm font-bold text-[var(--text)] group-hover:text-[#ff5c00] transition-colors truncate">
+                        {item.name}
+                      </h3>
                       {item.code && (
                         <span
-                          className={`font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${style.badgeBg} ${style.badgeText}`}
+                          className={`font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${badgeClass}`}
                         >
                           {item.code}
                         </span>
@@ -256,7 +194,7 @@ export default function VendorPortfolioSection() {
         </div>
       </section>
 
-      {/* ── Compact Enterprise & Scenario Solutions Matrix ── */}
+      {/* ── Compact Enterprise & Scenario Solutions Matrix (Typography-first color blocks) ── */}
       <section
         id="solutions-matrix"
         className="scroll-mt-24 section-shell bg-[var(--bg-subtle)] border-b border-[var(--border)] py-12 lg:py-14"
@@ -286,7 +224,6 @@ export default function VendorPortfolioSection() {
             viewport={{ once: true, amount: 0.15 }}
           >
             {NAV_STRUCTURE.solutions.map((sol, idx) => {
-              const Icon = SOLUTION_ICONS[idx % SOLUTION_ICONS.length];
               const solStyle = SOLUTION_STYLES[idx % SOLUTION_STYLES.length];
               return (
                 <motion.div
@@ -298,16 +235,9 @@ export default function VendorPortfolioSection() {
                     className={`group relative flex flex-col justify-between h-full border rounded-2xl p-4 hover:shadow-[0_10px_24px_rgba(10,10,10,0.1)] hover:-translate-y-0.5 transition-all duration-200 ${solStyle.cardBg}`}
                   >
                     <div>
-                      <div className="flex items-center justify-between mb-3">
-                        <span
-                          className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors ${solStyle.iconBg}`}
-                        >
-                          <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                        </span>
-                        <span className={`font-mono text-[10px] font-medium tabular-nums ${solStyle.mutedText}`}>
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-                      </div>
+                      <span className={`block font-mono text-[10px] font-semibold tracking-wider tabular-nums mb-2 ${solStyle.mutedText}`}>
+                        SOLUTION {String(idx + 1).padStart(2, "0")}
+                      </span>
                       <h3 className="text-lg font-bold tracking-tight">
                         {sol.title}
                       </h3>

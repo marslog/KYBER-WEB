@@ -8,7 +8,6 @@ import * as LucideNS from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { PresentationProduct } from "@/data/presentationContent";
 import ProductShowcaseMedia from "@/components/sections/ProductShowcaseMedia";
-import { getIcon } from "@/lib/icons";
 
 const L = LucideNS as unknown as Record<string, LucideIcon>;
 const CheckIcon = L.Check;
@@ -81,20 +80,14 @@ export default function ProductShowcaseCard({
 
           {rich && product.showcaseHighlights && (
             <ul className="platform-product-row__highlights">
-              {product.showcaseHighlights.map((item) => {
-                const Icon = getIcon(item.icon);
-                return (
-                  <li key={item.id} className="platform-product-row__highlight">
-                    <span className="platform-product-row__highlight-icon" aria-hidden>
-                      <Icon strokeWidth={1.5} />
-                    </span>
-                    <div className="platform-product-row__highlight-body">
-                      <span className="platform-product-row__highlight-title">{item.title}</span>
-                      <span className="platform-product-row__highlight-desc">{item.description}</span>
-                    </div>
-                  </li>
-                );
-              })}
+              {product.showcaseHighlights.map((item) => (
+                <li key={item.id} className="platform-product-row__highlight">
+                  <div className="platform-product-row__highlight-body">
+                    <span className="platform-product-row__highlight-title">{item.title}</span>
+                    <span className="platform-product-row__highlight-desc">{item.description}</span>
+                  </div>
+                </li>
+              ))}
             </ul>
           )}
 

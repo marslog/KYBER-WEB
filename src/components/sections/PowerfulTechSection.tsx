@@ -7,20 +7,10 @@ import { ArrowRight } from "lucide-react";
 import * as LucideNS from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ENTERPRISE_HARDWARE_APPLIANCE } from "@/data/marsloqScreenshots";
-import { getIcon } from "@/lib/icons";
 import { easeOut } from "@/lib/motion";
 
 const L = LucideNS as unknown as Record<string, LucideIcon>;
 const CheckIcon = L.Check;
-
-const HIGHLIGHT_ICONS: Record<string, string> = {
-  "HCI Clustering": "Server",
-  "Storage Mesh": "HardDrive",
-  "Log Automation": "Activity",
-  "AI Security": "ShieldCheck",
-  "Network Monitor": "Network",
-  "Local AI Chat": "MessageCircle",
-};
 
 export default function PowerfulTechSection() {
   const appliance = ENTERPRISE_HARDWARE_APPLIANCE;
@@ -96,15 +86,11 @@ export default function PowerfulTechSection() {
             )}
 
             <ul className="hardware-showcase__chips" aria-label="Built-in capabilities">
-              {appliance.highlights.map((label) => {
-                const Icon = getIcon(HIGHLIGHT_ICONS[label] ?? "Activity");
-                return (
-                  <li key={label} className="hardware-showcase__chip">
-                    <Icon className="hardware-showcase__chip-icon" strokeWidth={1.5} aria-hidden />
-                    {label}
-                  </li>
-                );
-              })}
+              {appliance.highlights.map((label) => (
+                <li key={label} className="hardware-showcase__chip">
+                  {label}
+                </li>
+              ))}
             </ul>
 
             <div className="hardware-showcase__tiles">

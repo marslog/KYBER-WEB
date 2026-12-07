@@ -8,11 +8,6 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  Server,
-  Activity,
-  ShieldCheck,
-  RefreshCw,
-  Cpu,
 } from "lucide-react";
 
 const AUTOPLAY_INTERVAL_MS = 6500;
@@ -107,39 +102,34 @@ const HERO_SLIDES: HeroSlide[] = [
 
 const QUICK_PORTFOLIO = [
   {
+    code: "01",
     label: "Hyper-Converged (HCI)",
     sub: "KSV + KSAN Cluster",
     href: "/products/hci",
-    icon: Server,
-    iconStyle: "bg-[#fde5cc] text-[#c25e00] group-hover:bg-[#f6851b] group-hover:text-white",
   },
   {
+    code: "02",
     label: "Log & SIEM (MARSLOQ)",
     sub: "Centralized Observability",
     href: "/products/marsloq",
-    icon: Activity,
-    iconStyle: "bg-[#e6f3fc] text-[#0260a4] group-hover:bg-[#037dd6] group-hover:text-white",
   },
   {
+    code: "03",
     label: "Ransomware Guard",
     sub: "Behavioral Protection",
     href: "/products/krg",
-    icon: ShieldCheck,
-    iconStyle: "bg-[#f3e8ff] text-[#6d28d9] group-hover:bg-[#7c3aed] group-hover:text-white",
   },
   {
+    code: "04",
     label: "VMware Migration",
     sub: "Direct OVA / VMDK Import",
     href: "/solutions/vmware-migration",
-    icon: RefreshCw,
-    iconStyle: "bg-[#d1fae5] text-[#047857] group-hover:bg-[#059669] group-hover:text-white",
   },
   {
+    code: "05",
     label: "Hardware Appliances",
     sub: "Turnkey 1U / 2U Nodes",
     href: "/#why-kyber",
-    icon: Cpu,
-    iconStyle: "bg-[#fef3c7] text-[#b45309] group-hover:bg-[#d97706] group-hover:text-white",
   },
 ];
 
@@ -343,26 +333,21 @@ export default function PlatformShowcaseBanner() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border)]">
             {QUICK_PORTFOLIO.map((item) => {
-              const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="group flex items-center gap-3.5 py-4 px-3 lg:px-5 hover:bg-[var(--bg-subtle)] transition-colors"
+                  className="group flex items-center justify-between gap-3 py-4 px-3 lg:px-5 hover:bg-[var(--bg-subtle)] transition-colors"
                 >
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${item.iconStyle}`}
-                  >
-                    <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                  </span>
                   <div className="min-w-0">
-                    <div className="text-[13px] font-semibold text-[var(--text)] group-hover:text-[var(--brand)] transition-colors truncate">
+                    <div className="text-[13px] font-semibold text-[var(--text)] group-hover:text-[#ff5c00] transition-colors truncate">
                       {item.label}
                     </div>
                     <div className="text-[11px] text-[var(--text-muted)] truncate">
                       {item.sub}
                     </div>
                   </div>
+                  <ArrowRight className="kyber-arrow w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[#0a0a0a] shrink-0" aria-hidden="true" />
                 </Link>
               );
             })}
