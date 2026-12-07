@@ -31,7 +31,7 @@ export default function ProductPageContent({ product }: { product: ProductPageDa
             <div>
               <div className="flex items-start gap-4 mb-4">
                 {product.logo && (
-                  <div className="shrink-0 rounded-lg bg-white/50 p-2">
+                  <div className="shrink-0">
                     <Image
                       src={product.logo}
                       alt={product.logoAlt ?? product.name}

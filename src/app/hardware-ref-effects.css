@@ -367,22 +367,18 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: 1.5rem 2.5rem;
 }
 
-/* Enterprise tile — larger, gold-tinted border for premium feel */
+/* Enterprise tile — transparent floating logo */
 .kyber-ref-enterprise__tile {
-  border-color: color-mix(in srgb, #b45309 18%, var(--border));
-  background: linear-gradient(135deg,
-      color-mix(in srgb, #fef3c7 30%, #fff) 0%,
-      #fff 60%);
-  box-shadow: 0 1px 6px 0 color-mix(in srgb, #b45309 8%, transparent);
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .kyber-ref-enterprise__tile::before {
-  background: radial-gradient(circle at 50% 0%,
-      color-mix(in srgb, #b45309 10%, transparent),
-      transparent 70%) !important;
+  display: none;
 }
 
 /* Animated reference logo marquee */
@@ -487,35 +483,18 @@
 }
 
 .kyber-ref__tile {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: #fff;
-  padding: 0.85rem 1rem;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0.5rem 0.75rem;
 }
 
 .kyber-ref__tile::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  opacity: 0;
-  background: radial-gradient(circle at 50% 0%,
-      color-mix(in srgb, var(--brand) 8%, transparent),
-      transparent 70%);
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-}
-
-.kyber-ref__tile {
-  position: relative;
-  overflow: hidden;
-}
-
-.kyber-ref__tile:hover::before {
-  opacity: 1;
+  display: none;
 }
 
 @media (max-width: 480px) {

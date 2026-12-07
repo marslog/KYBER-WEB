@@ -96,7 +96,7 @@ export const KYBER_HCI_PRESENTATION: PresentationProduct = {
   summary:
     "Enterprise HCI with an integrated hypervisor — compute, storage, networking, security, and backup in one console. Scale node by node on standard x86 without separate silos for storage or virtualization.",
   lead: "Deploy on any x86 hardware from Dell, HPE, Lenovo, or Cisco. Operate with enterprise-grade control, synchronous replication, and automatic failover from day one.",
-  logo: "/assets/logos/kyber-hci-logo.png",
+  logo: "/assets/logos/kyber-hci-clean.png",
   logoAlt: "KYBER HCI logo",
   logoHeight: 96,
   image: "/assets/screenshots/kyber-hci-dashboard.png",
@@ -218,7 +218,7 @@ export const MARSLOQ_PRESENTATION: PresentationProduct = {
   summary:
     "Enterprise log management with syslog ingestion, centralized logging, network monitoring, AI security analytics, and on-premise Thai LLM — ingest, parse, index, and investigate logs without sending data off-site.",
   lead: "Grok parsing pipelines, OpenSearch-backed search, and 120+ SNMP templates ship ready to deploy. Investigate faster with AI that never leaves your network.",
-  logo: "/assets/logos/marsloq-logo.png",
+  logo: "/assets/logos/marsloq-clean.png",
   logoAlt: "MARSLOQ logo",
   logoHeight: 96,
   image: "/assets/screenshots/marsloq-hero-showcase.jpg",

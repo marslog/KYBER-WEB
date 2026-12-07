@@ -18,18 +18,18 @@ function LogoTile({ logo, size = "regular" }: { logo: KyberRefLogo; size?: "regu
       <div
         className={`relative shrink-0 ${
           isEnterprise
-            ? "h-20 md:h-28 w-[14rem] sm:w-[18rem]"
-            : "h-20 md:h-24 w-[12rem] sm:w-[14rem]"
+            ? "h-16 md:h-20 w-[11.5rem] sm:w-[14.5rem]"
+            : "h-14 md:h-16 w-[9.5rem] sm:w-[11.5rem]"
         }`}
       >
         <Image
           src={logo.src}
           alt={logo.fullName ?? logo.name}
           fill
-          quality={100}
+          unoptimized
           loading="eager"
           className="object-contain object-center kyber-ref__logo-img"
-          sizes={isEnterprise ? "(max-width: 640px) 56vw, 288px" : "(max-width: 640px) 48vw, 224px"}
+          sizes={isEnterprise ? "(max-width: 640px) 56vw, 240px" : "(max-width: 640px) 48vw, 190px"}
         />
       </div>
     </div>

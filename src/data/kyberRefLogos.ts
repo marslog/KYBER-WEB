@@ -15,7 +15,7 @@ export const KYBER_ENTERPRISE_LOGOS: KyberRefLogo[] = [
   {
     name: "Mitsubishi Electric",
     fullName: "Mitsubishi Electric Asia (Thailand) Co., Ltd.",
-    src: "/assets/references/mitsubishi-electric-clean.jpg",
+    src: "/assets/references/mitsubishi-electric-clean.png",
   },
   {
     name: "Thai Union",
