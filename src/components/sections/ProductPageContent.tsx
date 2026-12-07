@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ArrowRight } from "lucide-react";
 import type { ProductPageData } from "@/lib/productCatalog";
-import { getIcon } from "@/lib/icons";
 import HciControlPlaneDiagram from "@/components/sections/diagrams/HciControlPlaneDiagram";
 import { HCI_CONTROL_PLANE } from "@/data/hciControlPlane";
 import FaqAccordion from "@/components/sections/FaqAccordion";
@@ -97,22 +96,28 @@ export default function ProductPageContent({ product }: { product: ProductPageDa
 
       <section className="py-16 md:py-20 bg-white border-b border-[var(--border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-xl font-semibold mb-6">Capabilities</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {product.features.map((feature) => {
-              const Icon = getIcon(feature.icon);
-              return (
-                <div
-                  key={feature.id}
-                  className="flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4 hover:border-[var(--product-accent)] transition-colors"
-                >
-                  <Icon className="w-5 h-5" strokeWidth={1.5} style={{ color: "var(--product-accent)" }} />
-                  <span className="text-sm font-medium text-[var(--text)] leading-snug">
-                    {feature.title}
+          <h2 className="text-2xl sm:text-3xl font-bold mb-6">Capabilities</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {product.features.map((feature, idx) => (
+              <div
+                key={feature.id}
+                className="flex flex-col justify-between gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4 hover:border-[#0a0a0a] hover:bg-white transition-colors"
+              >
+                <div>
+                  <span className="block font-mono text-[10px] font-semibold tracking-wider text-[#ff5c00] mb-1.5">
+                    {String(idx + 1).padStart(2, "0")}
                   </span>
+                  <h3 className="text-sm font-semibold text-[var(--text)] leading-snug">
+                    {feature.title}
+                  </h3>
+                  {feature.description && (
+                    <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed line-clamp-2">
+                      {feature.description}
+                    </p>
+                  )}
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
 
           {product.capabilities.length > product.features.length && (

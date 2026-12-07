@@ -24,34 +24,40 @@ const CATEGORY_BADGE_STYLES: Record<string, string> = {
 
 const SOLUTION_STYLES = [
   {
-    cardBg: "bg-[#d2ff72] border-[#bceb59] text-[#0a0a0a]",
-    mutedText: "text-[#0a0a0a]/75",
-    divider: "border-black/10",
-  },
-  {
-    cardBg: "bg-[#80b3ff] border-[#66a2ff] text-[#0a0a0a]",
-    mutedText: "text-[#0a0a0a]/80",
-    divider: "border-black/10",
-  },
-  {
-    cardBg: "bg-[#ffc4a3] border-[#f9ae84] text-[#0a0a0a]",
-    mutedText: "text-[#0a0a0a]/80",
-    divider: "border-black/10",
-  },
-  {
-    cardBg: "bg-[#e9c1ff] border-[#d8a3f7] text-[#0a0a0a]",
-    mutedText: "text-[#0a0a0a]/80",
-    divider: "border-black/10",
-  },
-  {
-    cardBg: "bg-white border-[var(--border)] text-[#0a0a0a]",
+    cardBg: "bg-white border-[var(--border)] text-[#0a0a0a] hover:border-[#0a0a0a]",
+    tagText: "text-[#ff5c00]",
     mutedText: "text-[#525252]",
     divider: "border-[var(--border)]",
   },
   {
-    cardBg: "bg-[#0a0a0a] border-[#262626] text-white",
+    cardBg: "bg-white border-[var(--border)] text-[#0a0a0a] hover:border-[#0a0a0a]",
+    tagText: "text-[#ff5c00]",
+    mutedText: "text-[#525252]",
+    divider: "border-[var(--border)]",
+  },
+  {
+    cardBg: "bg-[#0a0a0a] border-[#262626] text-white hover:border-[#ff5c00]",
+    tagText: "text-[#ff9f43]",
     mutedText: "text-white/75",
     divider: "border-white/15",
+  },
+  {
+    cardBg: "bg-white border-[var(--border)] text-[#0a0a0a] hover:border-[#0a0a0a]",
+    tagText: "text-[#ff5c00]",
+    mutedText: "text-[#525252]",
+    divider: "border-[var(--border)]",
+  },
+  {
+    cardBg: "bg-[#faf8f5] border-[#e7e2da] text-[#0a0a0a] hover:border-[#0a0a0a]",
+    tagText: "text-[#ff5c00]",
+    mutedText: "text-[#525252]",
+    divider: "border-[#e7e2da]",
+  },
+  {
+    cardBg: "bg-white border-[var(--border)] text-[#0a0a0a] hover:border-[#0a0a0a]",
+    tagText: "text-[#ff5c00]",
+    mutedText: "text-[#525252]",
+    divider: "border-[var(--border)]",
   },
 ];
 
@@ -235,10 +241,10 @@ export default function VendorPortfolioSection() {
                     className={`group relative flex flex-col justify-between h-full border rounded-2xl p-4 hover:shadow-[0_10px_24px_rgba(10,10,10,0.1)] hover:-translate-y-0.5 transition-all duration-200 ${solStyle.cardBg}`}
                   >
                     <div>
-                      <span className={`block font-mono text-[10px] font-semibold tracking-wider tabular-nums mb-2 ${solStyle.mutedText}`}>
+                      <span className={`block font-mono text-[10px] font-semibold tracking-wider tabular-nums mb-2 ${solStyle.tagText}`}>
                         SOLUTION {String(idx + 1).padStart(2, "0")}
                       </span>
-                      <h3 className="text-lg font-bold tracking-tight">
+                      <h3 className="text-base sm:text-lg font-semibold tracking-tight">
                         {sol.title}
                       </h3>
                       <p className={`text-xs mt-1.5 leading-relaxed line-clamp-2 ${solStyle.mutedText}`}>

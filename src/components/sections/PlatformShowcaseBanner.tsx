@@ -163,14 +163,14 @@ export default function PlatformShowcaseBanner() {
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
       >
-        {/* Subtle MetaMask-style faceted violet-to-orange polygon accent on right */}
+        {/* Refined MetaMask-style faceted violet-to-orange polygon accent on right */}
         <div
-          className="pointer-events-none absolute top-0 right-0 w-[62%] h-[88%] hidden lg:block"
+          className="pointer-events-none absolute top-0 right-0 w-[58%] h-[86%] hidden lg:block"
           aria-hidden="true"
           style={{
-            background: "linear-gradient(135deg, #c084fc 0%, #a855f7 42%, #ff5c00 100%)",
-            clipPath: "polygon(12% 0%, 100% 0%, 100% 82%, 44% 100%, 0% 38%)",
-            opacity: 0.92,
+            background: "linear-gradient(135deg, #c4b5fd 0%, #a855f7 45%, #ff5c00 100%)",
+            clipPath: "polygon(16% 0%, 100% 0%, 100% 84%, 46% 100%, 2% 40%)",
+            opacity: 0.72,
           }}
         />
 
@@ -215,40 +215,42 @@ export default function PlatformShowcaseBanner() {
               </AnimatePresence>
             </div>
 
-            {/* Right column: Crisp product console framed over MetaMask polygon */}
+            {/* Right column: Studio bezel framing crisp product console */}
             <div className="lg:col-span-6 relative">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={current.id}
-                  initial={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.985, y: 8 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.985, y: -6 }}
-                  transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                  className="relative rounded-2xl border border-black/15 bg-[#0a0a0a] shadow-[0_28px_64px_rgba(10,10,10,0.28)] overflow-hidden"
-                >
-                  {/* Top architectural spec bar */}
-                  <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 bg-[#0a0a0a]">
-                    <span className="font-mono text-[11px] font-medium tracking-wider uppercase text-white/90">
-                      {current.tabLabel}
-                    </span>
-                    <span className="font-mono text-[11px] text-[#e9c1ff]">
-                      {current.specBadge}
-                    </span>
-                  </div>
+              <div className="p-2 sm:p-2.5 rounded-[1.35rem] bg-white/55 backdrop-blur-md border border-white/80 shadow-[0_28px_70px_rgba(10,10,10,0.16)]">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={current.id}
+                    initial={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.99, y: 6 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.99, y: -4 }}
+                    transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+                    className="relative rounded-xl border border-black/10 bg-[#0a0a0a] overflow-hidden"
+                  >
+                    {/* Top architectural spec bar */}
+                    <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 bg-[#0a0a0a]">
+                      <span className="font-mono text-[11px] font-medium tracking-wider uppercase text-white/90">
+                        {current.tabLabel}
+                      </span>
+                      <span className="font-mono text-[11px] text-[#e9c1ff]">
+                        {current.specBadge}
+                      </span>
+                    </div>
 
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#141414]">
-                    <Image
-                      src={current.image}
-                      alt={current.imageAlt}
-                      fill
-                      unoptimized
-                      priority
-                      className="showcase-media-sharpen object-cover object-center"
-                      sizes="(max-width: 1024px) 100vw, 580px"
-                    />
-                  </div>
-                </motion.div>
-              </AnimatePresence>
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#141414]">
+                      <Image
+                        src={current.image}
+                        alt={current.imageAlt}
+                        fill
+                        unoptimized
+                        priority
+                        className="showcase-media-sharpen object-cover object-top"
+                        sizes="(max-width: 1024px) 100vw, 580px"
+                      />
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
             </div>
           </div>
 
