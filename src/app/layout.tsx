@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Inter, IBM_Plex_Mono } from "next/font/google";
+import { Oswald, Inter, IBM_Plex_Mono } from "next/font/google";
 import JsonLd from "@/components/seo/JsonLd";
 import GoogleAnalytics from "@/components/seo/GoogleAnalytics";
 import AiChatWidget from "@/components/chat/AiChatWidget";
@@ -7,10 +7,10 @@ import ClientProviders from "@/components/ClientProviders";
 import { ROOT_METADATA } from "@/lib/siteSeo";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
+const oswald = Oswald({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["500", "600", "700"],
   display: "swap",
 });
 
@@ -42,7 +42,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${plusJakarta.variable} ${inter.variable} ${ibmPlexMono.variable} antialiased font-sans`}>
+      <body className={`${oswald.variable} ${inter.variable} ${ibmPlexMono.variable} antialiased font-sans`}>
         <ClientProviders>
           <GoogleAnalytics />
           <JsonLd />

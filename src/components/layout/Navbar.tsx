@@ -103,13 +103,13 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
   }, [searchParams]);
 
   const navLinkClass = (active: boolean) =>
-    `flex items-center gap-1 px-3 py-2 text-[13px] font-semibold tracking-tight transition-colors rounded ${darkNav
+    `flex items-center gap-1 px-3.5 py-2 text-[13px] font-semibold tracking-tight transition-colors rounded-full ${darkNav
       ? active
-        ? "text-white bg-white/10"
-        : "text-white/85 hover:text-white"
+        ? "text-white bg-white/15"
+        : "text-white/85 hover:text-white hover:bg-white/10"
       : active
-        ? "text-[var(--brand)] bg-[var(--brand-soft)]"
-        : "text-[var(--text-secondary)] hover:text-[var(--brand)]"
+        ? "text-[#a85400] bg-[var(--brand-soft)]"
+        : "text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--bg-subtle)]"
     }`;
 
   return (
@@ -126,7 +126,7 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
       <div
         className={`hidden lg:block border-b text-[11px] transition-all duration-200 ${scrolled ? "h-0 overflow-hidden opacity-0 border-transparent" : "h-8 opacity-100"
           } ${darkNav
-            ? "border-white/10 bg-[#051426]/80 text-white/70"
+            ? "border-white/10 bg-[#140826]/90 text-white/75"
             : "border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text-muted)]"
           }`}
       >

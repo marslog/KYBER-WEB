@@ -25,6 +25,11 @@ export const KYBER_ENTERPRISE_LOGOS: KyberRefLogo[] = [
     name: "Univentures",
     src: "/assets/references/univentures-clean.png",
   },
+  {
+    name: "Sikarin Hospital",
+    fullName: "โรงพยาบาลศิครินทร์ (Sikarin Hospital)",
+    src: "/assets/references/sikarin-hospital-clean.png",
+  },
 ];
 
 /** General reference customers — displayed in the scrolling marquee */

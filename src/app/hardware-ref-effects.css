@@ -118,7 +118,7 @@
   font-variant-numeric: tabular-nums;
   font-size: 1.125rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--brand);
   letter-spacing: -0.02em;
 }
 
@@ -161,7 +161,7 @@
 .hardware-showcase__chip-icon {
   width: 0.9rem;
   height: 0.9rem;
-  color: var(--marsloq-accent);
+  color: var(--brand);
   flex: none;
 }
 
@@ -269,7 +269,7 @@
   font-variant-numeric: tabular-nums;
   font-size: 1.125rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--brand);
   letter-spacing: -0.02em;
 }
 

@@ -10,7 +10,7 @@ import CTASection from "@/components/sections/CTASection";
 export default function Home() {
   return (
     <main className="relative bg-[var(--bg)] min-h-screen text-[var(--text)]">
-      <Navbar overDarkHero />
+      <Navbar />
       <HeroSection />
       <VendorPortfolioSection />
       <PowerfulTechSection />

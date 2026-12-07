@@ -51,7 +51,7 @@ export default function CTASection() {
 
           <Reveal
             delay={0.1}
-            className="rounded bg-white text-[var(--text)] p-6 sm:p-8 border border-[var(--border)]"
+            className="rounded-2xl bg-white text-[var(--text)] p-6 sm:p-8 border border-[var(--border)]"
           >
             <ContactForm variant="compact" id="homepage-contact-form" />
           </Reveal>

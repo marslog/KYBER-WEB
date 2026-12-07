@@ -15,7 +15,6 @@ import {
   Cpu,
 } from "lucide-react";
 
-const BANNER_VIDEO_SRC = "/assets/videos/platform-banner-orbit.mp4";
 const AUTOPLAY_INTERVAL_MS = 6500;
 
 interface HeroSlide {
@@ -112,30 +111,35 @@ const QUICK_PORTFOLIO = [
     sub: "KSV + KSAN Cluster",
     href: "/products/hci",
     icon: Server,
+    iconStyle: "bg-[#fde5cc] text-[#c25e00] group-hover:bg-[#f6851b] group-hover:text-white",
   },
   {
     label: "Log & SIEM (MARSLOQ)",
     sub: "Centralized Observability",
     href: "/products/marsloq",
     icon: Activity,
+    iconStyle: "bg-[#e6f3fc] text-[#0260a4] group-hover:bg-[#037dd6] group-hover:text-white",
   },
   {
     label: "Ransomware Guard",
     sub: "Behavioral Protection",
     href: "/products/krg",
     icon: ShieldCheck,
+    iconStyle: "bg-[#f3e8ff] text-[#6d28d9] group-hover:bg-[#7c3aed] group-hover:text-white",
   },
   {
     label: "VMware Migration",
     sub: "Direct OVA / VMDK Import",
     href: "/solutions/vmware-migration",
     icon: RefreshCw,
+    iconStyle: "bg-[#d1fae5] text-[#047857] group-hover:bg-[#059669] group-hover:text-white",
   },
   {
     label: "Hardware Appliances",
     sub: "Turnkey 1U / 2U Nodes",
     href: "/#why-kyber",
     icon: Cpu,
+    iconStyle: "bg-[#fef3c7] text-[#b45309] group-hover:bg-[#d97706] group-hover:text-white",
   },
 ];
 
@@ -164,34 +168,25 @@ export default function PlatformShowcaseBanner() {
     <>
       <section
         id="platform-showcase"
-        className="platform-showcase-banner relative overflow-hidden pt-24 lg:pt-36"
+        className="relative overflow-hidden bg-[#f5f5f5] text-[#0a0a0a] border-b border-[var(--border)] pt-24 lg:pt-36"
         aria-label="KYBER platform showcase"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
       >
-        {/* Background video & enterprise navy atmosphere */}
-        <div className="platform-showcase-banner__bg" aria-hidden="true">
-          {!reducedMotion && (
-            <video
-              className="platform-showcase-banner__video"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              poster="/assets/screenshots/kyber-hci-hero-showcase.jpg"
-              aria-hidden="true"
-            >
-              <source src={BANNER_VIDEO_SRC} type="video/mp4" />
-            </video>
-          )}
-          <div className="platform-showcase-banner__video-shade" />
-          <div className="platform-showcase-banner__video-glow" />
-        </div>
+        {/* Subtle MetaMask-style faceted violet-to-orange polygon accent on right */}
+        <div
+          className="pointer-events-none absolute top-0 right-0 w-[62%] h-[88%] hidden lg:block"
+          aria-hidden="true"
+          style={{
+            background: "linear-gradient(135deg, #c084fc 0%, #a855f7 42%, #ff5c00 100%)",
+            clipPath: "polygon(12% 0%, 100% 0%, 100% 82%, 44% 100%, 0% 38%)",
+            opacity: 0.92,
+          }}
+        />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 lg:pt-14 lg:pb-16">
-          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center min-h-[380px] lg:min-h-[430px]">
-            {/* Left column: Authoritative vendor copy */}
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center min-h-[400px] lg:min-h-[460px]">
+            {/* Left column: MetaMask-style condensed bold display headline */}
             <div className="lg:col-span-6 relative z-10">
               <AnimatePresence mode="wait">
                 <motion.div
@@ -201,19 +196,19 @@ export default function PlatformShowcaseBanner() {
                   exit={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -10 }}
                   transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
                 >
-                  <div className="mb-3 sm:mb-4">
-                    <span className="font-mono text-[10px] sm:text-xs font-medium uppercase tracking-[0.1em] sm:tracking-[0.14em] text-white/60">
+                  <div className="mb-4">
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[var(--border)] font-mono text-[10px] sm:text-xs font-semibold uppercase tracking-[0.1em] text-[#0a0a0a] shadow-xs">
                       {current.category}
                     </span>
                   </div>
 
-                  <h1 className="text-[1.85rem] sm:text-[2.35rem] lg:text-[2.75rem] font-bold tracking-[-0.025em] leading-[1.12] text-white text-balance">
+                  <h1 className="text-[2.6rem] sm:text-[3.5rem] lg:text-[4.4rem] font-bold tracking-[-0.02em] leading-[0.95] text-[#0a0a0a] text-balance">
                     {current.headlineStart}
                     {current.headlineHighlight}
                     {current.headlineEnd}
                   </h1>
 
-                  <p className="mt-4 text-sm sm:text-base text-[var(--text-muted-on-dark)] leading-relaxed max-w-xl text-pretty">
+                  <p className="mt-5 text-base sm:text-lg font-medium text-[#525252] leading-relaxed max-w-xl text-pretty">
                     {current.description}
                   </p>
 
@@ -222,7 +217,7 @@ export default function PlatformShowcaseBanner() {
                       {current.primaryCta.label}
                       <ArrowRight className="kyber-arrow w-4 h-4" aria-hidden="true" />
                     </Link>
-                    <Link href={current.secondaryCta.href} className="kyber-btn-on-dark">
+                    <Link href={current.secondaryCta.href} className="kyber-btn-secondary bg-white">
                       {current.secondaryCta.label}
                     </Link>
                   </div>
@@ -230,7 +225,7 @@ export default function PlatformShowcaseBanner() {
               </AnimatePresence>
             </div>
 
-            {/* Right column: Clean architectural product display (no macOS dots) */}
+            {/* Right column: Crisp product console framed over MetaMask polygon */}
             <div className="lg:col-span-6 relative">
               <AnimatePresence mode="wait">
                 <motion.div
@@ -239,19 +234,19 @@ export default function PlatformShowcaseBanner() {
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.985, y: -6 }}
                   transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                  className="relative rounded border border-white/15 bg-[#0b0f17] shadow-[0_24px_64px_rgba(0,0,0,0.45)] overflow-hidden"
+                  className="relative rounded-2xl border border-black/15 bg-[#0a0a0a] shadow-[0_28px_64px_rgba(10,10,10,0.28)] overflow-hidden"
                 >
                   {/* Top architectural spec bar */}
-                  <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 bg-[#071629]/90">
-                    <span className="font-mono text-[11px] font-medium tracking-wider uppercase text-white/80">
+                  <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 bg-[#0a0a0a]">
+                    <span className="font-mono text-[11px] font-medium tracking-wider uppercase text-white/90">
                       {current.tabLabel}
                     </span>
-                    <span className="font-mono text-[11px] text-[var(--brand-muted)]">
+                    <span className="font-mono text-[11px] text-[#e9c1ff]">
                       {current.specBadge}
                     </span>
                   </div>
 
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#051221]">
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#141414]">
                     <Image
                       src={current.image}
                       alt={current.imageAlt}
@@ -267,8 +262,8 @@ export default function PlatformShowcaseBanner() {
             </div>
           </div>
 
-          {/* H3C-Style Bottom Slide Navigation Tabs */}
-          <div className="mt-10 pt-5 border-t border-white/10 flex items-center justify-between gap-4">
+          {/* Bottom Slide Navigation Tabs */}
+          <div className="mt-10 pt-5 border-t border-black/10 flex items-center justify-between gap-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 flex-1" role="tablist" aria-label="Hero slides">
               {HERO_SLIDES.map((slide, idx) => {
                 const isActive = idx === activeIndex;
@@ -279,39 +274,39 @@ export default function PlatformShowcaseBanner() {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveIndex(idx)}
-                    className={`group relative text-left py-2.5 px-3 rounded transition-colors cursor-pointer ${
-                      isActive ? "bg-white/10" : "hover:bg-white/5"
+                    className={`group relative text-left py-2.5 px-3.5 rounded-xl transition-colors cursor-pointer ${
+                      isActive ? "bg-white shadow-xs" : "hover:bg-white/60"
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       <span
                         className={`font-mono text-[11px] font-semibold ${
-                          isActive ? "text-[var(--brand-light)]" : "text-white/45 group-hover:text-white/75"
+                          isActive ? "text-[#ff5c00]" : "text-[#737373] group-hover:text-[#0a0a0a]"
                         }`}
                       >
                         {slide.tabNumber}
                       </span>
                       <span
                         className={`text-xs sm:text-sm font-semibold truncate ${
-                          isActive ? "text-white" : "text-white/65 group-hover:text-white/90"
+                          isActive ? "text-[#0a0a0a]" : "text-[#525252] group-hover:text-[#0a0a0a]"
                         }`}
                       >
                         {slide.tabLabel}
                       </span>
                     </div>
-                    <div className="relative mt-2 h-[2px] w-full bg-white/15 overflow-hidden">
+                    <div className="relative mt-2 h-[2px] w-full bg-black/10 overflow-hidden rounded-full">
                       {isActive && !paused && !reducedMotion ? (
                         <motion.span
                           key={`progress-${slide.id}-${activeIndex}`}
                           initial={{ scaleX: 0 }}
                           animate={{ scaleX: 1 }}
                           transition={{ duration: AUTOPLAY_INTERVAL_MS / 1000, ease: "linear" }}
-                          className="block h-full w-full origin-left bg-[var(--brand-light)]"
+                          className="block h-full w-full origin-left bg-[#0a0a0a]"
                         />
                       ) : (
                         <span
                           className={`block h-full w-full transition-colors duration-300 ${
-                            isActive ? "bg-[var(--brand-light)]" : "bg-transparent group-hover:bg-white/25"
+                            isActive ? "bg-[#0a0a0a]" : "bg-transparent group-hover:bg-black/20"
                           }`}
                         />
                       )}
@@ -326,7 +321,7 @@ export default function PlatformShowcaseBanner() {
                 type="button"
                 onClick={prevSlide}
                 aria-label="Previous slide"
-                className="p-2 rounded border border-white/15 text-white/75 hover:text-white hover:border-white/35 hover:bg-white/10 transition-colors cursor-pointer"
+                className="p-2 rounded-full border border-black/15 bg-white text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -334,7 +329,7 @@ export default function PlatformShowcaseBanner() {
                 type="button"
                 onClick={nextSlide}
                 aria-label="Next slide"
-                className="p-2 rounded border border-white/15 text-white/75 hover:text-white hover:border-white/35 hover:bg-white/10 transition-colors cursor-pointer"
+                className="p-2 rounded-full border border-black/15 bg-white text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -355,7 +350,9 @@ export default function PlatformShowcaseBanner() {
                   href={item.href}
                   className="group flex items-center gap-3.5 py-4 px-3 lg:px-5 hover:bg-[var(--bg-subtle)] transition-colors"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[var(--brand-soft)] text-[var(--brand)] group-hover:bg-[var(--brand)] group-hover:text-white transition-colors">
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${item.iconStyle}`}
+                  >
                     <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">

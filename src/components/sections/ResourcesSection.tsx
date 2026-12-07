@@ -49,7 +49,7 @@ export default function ResourcesSection() {
             >
               <Link
                 href={resource.href}
-                className="resource-card group bg-white border border-[var(--border)] rounded overflow-hidden hover:border-[var(--brand)] hover:shadow-[0_12px_32px_rgba(0,87,184,0.08)] transition-all duration-300 block h-full relative"
+                className="resource-card group bg-white border border-[var(--border)] rounded-2xl overflow-hidden hover:border-[var(--brand)] hover:shadow-[0_12px_32px_rgba(246,133,27,0.12)] transition-all duration-300 block h-full relative"
               >
                 {/* Brand accent line on hover */}
                 <span
