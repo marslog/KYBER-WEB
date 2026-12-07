@@ -27,6 +27,7 @@ function LogoTile({ logo, size = "regular" }: { logo: KyberRefLogo; size?: "regu
           alt={logo.fullName ?? logo.name}
           fill
           quality={100}
+          loading="eager"
           className="object-contain object-center kyber-ref__logo-img"
           sizes={isEnterprise ? "(max-width: 640px) 56vw, 288px" : "(max-width: 640px) 48vw, 224px"}
         />

@@ -13,8 +13,8 @@ export default function CallbackCard({ variant = "light" }: CallbackCardProps) {
       id="request-callback"
       className={
         isDark
-          ? "rounded-xl border border-white/15 bg-white/5 p-6"
-          : "rounded-xl border border-[var(--border)] bg-white p-6"
+          ? "rounded-2xl border border-white/15 bg-white/5 p-6"
+          : "rounded-2xl border border-[var(--border)] bg-white p-6"
       }
     >
       <h2
@@ -33,7 +33,11 @@ export default function CallbackCard({ variant = "light" }: CallbackCardProps) {
       <div className="space-y-3">
         <a
           href={`tel:${COMPANY_INFO.phoneTel}`}
-          className="kyber-btn-primary w-full justify-center gap-2"
+          className={
+            isDark
+              ? "inline-flex items-center justify-center gap-2 w-full rounded-full bg-white text-[#0a0a0a] hover:bg-[#ff5c00] hover:text-white px-6 py-3 text-sm font-semibold transition-colors"
+              : "kyber-btn-primary w-full justify-center gap-2"
+          }
         >
           <Phone className="w-4 h-4" />
           Call {COMPANY_INFO.phone}
@@ -42,8 +46,8 @@ export default function CallbackCard({ variant = "light" }: CallbackCardProps) {
           href={`tel:${COMPANY_INFO.phoneSecondaryTel}`}
           className={
             isDark
-              ? "flex items-center justify-center gap-2 w-full rounded-lg border border-white/20 px-4 py-3 text-sm font-medium text-white hover:bg-white/10 transition-colors"
-              : "flex items-center justify-center gap-2 w-full rounded-lg border border-[var(--border)] px-4 py-3 text-sm font-medium hover:border-[var(--brand)] transition-colors"
+              ? "flex items-center justify-center gap-2 w-full rounded-full border border-white/25 px-4 py-3 text-sm font-medium text-white hover:bg-white/10 transition-colors"
+              : "flex items-center justify-center gap-2 w-full rounded-full border border-[var(--border)] px-4 py-3 text-sm font-medium hover:border-[var(--brand)] transition-colors"
           }
         >
           <Phone className="w-4 h-4" />
