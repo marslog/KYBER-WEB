@@ -1,7 +1,10 @@
-import { mkdir, readFile, writeFile } from "fs/promises";
-import os from "os";
 import path from "path";
 import { randomUUID } from "crypto";
+import {
+  readPersistentStore,
+  writePersistentStore,
+  type PersistentStoreSpec,
+} from "@/lib/persistentJsonStore";
 
 export interface KbPost {
   id: string;
@@ -30,9 +33,6 @@ interface KbStoreFile {
 }
 
 const STORE_PATH = path.join(process.cwd(), "data", "kb-posts.json");
-const TMP_STORE_PATH = path.join(os.tmpdir(), "kyber-kb-posts.json");
-
-let memoryStore: KbStoreFile | null = null;
 
 function slugify(text: string): string {
   return text
@@ -282,51 +282,26 @@ Outputs an audit receipt certified for submission to court or regulatory inspect
   };
 }
 
+function isValidKbStore(candidate: unknown): candidate is KbStoreFile {
+  if (!candidate || typeof candidate !== "object") return false;
+  const obj = candidate as Partial<KbStoreFile>;
+  return obj.version === 1 && Array.isArray(obj.items);
+}
+
+const KB_STORE_SPEC: PersistentStoreSpec<KbStoreFile> = {
+  kvKey: "kyber:portal:kb-posts:v1",
+  diskPath: STORE_PATH,
+  tmpFileName: "kyber-kb-posts.json",
+  validate: isValidKbStore,
+  createSeed: createSeedStore,
+};
+
 async function persistStore(store: KbStoreFile): Promise<void> {
-  memoryStore = store;
-  const serialized = JSON.stringify(store, null, 2);
-  try {
-    await mkdir(path.dirname(STORE_PATH), { recursive: true });
-    await writeFile(/*turbopackIgnore: true*/ STORE_PATH, serialized, "utf8");
-    return;
-  } catch {
-    // Serverless read-only filesystem (/var/task): fall back to /tmp so SSR & API share warm state
-  }
-  try {
-    await writeFile(/*turbopackIgnore: true*/ TMP_STORE_PATH, serialized, "utf8");
-  } catch {
-    // In-memory fallback
-  }
+  await writePersistentStore(KB_STORE_SPEC, store);
 }
 
 export async function loadKbStore(): Promise<KbStoreFile> {
-  try {
-    const tmpRaw = await readFile(/*turbopackIgnore: true*/ TMP_STORE_PATH, "utf8");
-    const tmpParsed = JSON.parse(tmpRaw) as KbStoreFile;
-    if (tmpParsed?.version === 1 && Array.isArray(tmpParsed.items)) {
-      memoryStore = tmpParsed;
-      return tmpParsed;
-    }
-  } catch {
-    // No /tmp override yet; check committed store
-  }
-
-  try {
-    const raw = await readFile(/*turbopackIgnore: true*/ STORE_PATH, "utf8");
-    const parsed = JSON.parse(raw) as KbStoreFile;
-    if (parsed?.version === 1 && Array.isArray(parsed.items)) {
-      memoryStore = parsed;
-      return parsed;
-    }
-  } catch {
-    // Fallback to memory or seed
-  }
-
-  if (memoryStore) return memoryStore;
-
-  const seeded = createSeedStore();
-  await persistStore(seeded);
-  return seeded;
+  return readPersistentStore(KB_STORE_SPEC);
 }
 
 export async function listKbPosts(): Promise<KbPost[]> {

@@ -195,6 +195,7 @@ export default function KnowledgeBasePanel({
   isAdmin,
 }: KnowledgeBasePanelProps) {
   const [posts, setPosts] = useState<KbPost[]>([]);
+  const [storage, setStorage] = useState<{ persistent: boolean; mode: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -228,6 +229,7 @@ export default function KnowledgeBasePanel({
       }
       const data = await res.json();
       setPosts(data.posts || []);
+      if (data.storage) setStorage(data.storage);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error loading posts");
     } finally {
@@ -301,6 +303,20 @@ export default function KnowledgeBasePanel({
 
   return (
     <div className="space-y-6">
+      {isAdmin && storage && !storage.persistent && (
+        <div className="p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="leading-relaxed">
+            <p className="font-semibold">
+              Temporary Serverless Storage (/tmp) — Connect Upstash Redis (KV) to persist permanently
+            </p>
+            <p className="text-amber-800 mt-0.5">
+              Open <strong>Vercel Dashboard → Project (kyber-web) → Storage → Create Database → Upstash (Serverless Redis - Free)</strong>, connect it to this project, and click <strong>Redeploy</strong> once.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* ── Top Role Banner & Info ── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl border border-[var(--border)] bg-white shadow-sm">
         <div className="flex items-center gap-3">
@@ -314,7 +330,7 @@ export default function KnowledgeBasePanel({
             {isAdmin ? <Shield className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm font-semibold text-[var(--text)]">
                 {isAdmin ? "Administrator Privileges" : "Standard User Access"}
               </span>
@@ -327,6 +343,12 @@ export default function KnowledgeBasePanel({
               >
                 {isAdmin ? "Full Authoring & Admin" : "Read-Only Mode"}
               </span>
+              {isAdmin && storage?.mode === "upstash-kv" && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <Check className="w-3 h-3" />
+                  Cloud KV Synced
+                </span>
+              )}
             </div>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               {isAdmin

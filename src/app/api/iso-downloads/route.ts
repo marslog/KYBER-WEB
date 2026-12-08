@@ -9,6 +9,7 @@ import {
 } from "@/lib/isoStore";
 import { isPortalAdmin } from "@/lib/portalSession";
 import { getPortalSessionFromCookies } from "@/lib/portalSessionServer";
+import { getStorageStatus } from "@/lib/persistentJsonStore";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -40,7 +41,10 @@ export async function GET() {
   if (!session) return unauthorized();
 
   const records = await listIsoRecords();
-  return NextResponse.json({ records }, { headers: NO_STORE });
+  return NextResponse.json(
+    { records, storage: getStorageStatus() },
+    { headers: NO_STORE },
+  );
 }
 
 export async function POST(request: Request) {

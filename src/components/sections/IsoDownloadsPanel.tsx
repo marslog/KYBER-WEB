@@ -674,6 +674,7 @@ function AddIsoModal({ onClose, onAdded }: AddModalProps) {
 /* ─── Main panel ──────────────────────────────────────── */
 export default function IsoDownloadsPanel({ isAdmin }: { isAdmin: boolean }) {
   const [records, setRecords] = useState<IsoRecord[]>([]);
+  const [storage, setStorage] = useState<{ persistent: boolean; mode: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -685,8 +686,12 @@ export default function IsoDownloadsPanel({ isAdmin }: { isAdmin: boolean }) {
     try {
       const res = await fetch("/api/iso-downloads", { credentials: "include", cache: "no-store" });
       if (!res.ok) throw new Error("Failed to load ISO download links.");
-      const data = (await res.json()) as { records: IsoRecord[] };
+      const data = (await res.json()) as {
+        records: IsoRecord[];
+        storage?: { persistent: boolean; mode: string };
+      };
       setRecords(data.records);
+      if (data.storage) setStorage(data.storage);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error.");
     } finally {
@@ -743,6 +748,20 @@ export default function IsoDownloadsPanel({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <div>
+      {isAdmin && storage && !storage.persistent && (
+        <div className="mb-5 p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="leading-relaxed">
+            <p className="font-semibold">
+              Temporary Serverless Storage (/tmp) — Connect Upstash Redis (KV) to persist permanently
+            </p>
+            <p className="text-amber-800 mt-0.5">
+              Open <strong>Vercel Dashboard → Project (kyber-web) → Storage → Create Database → Upstash (Serverless Redis - Free)</strong>, connect it to this project, and click <strong>Redeploy</strong> once.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* ── Toolbar ── */}
       <div className="flex items-center gap-3 mb-6 flex-wrap">
         <input
@@ -753,6 +772,12 @@ export default function IsoDownloadsPanel({ isAdmin }: { isAdmin: boolean }) {
           className="flex-1 min-w-52 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-white text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)] transition"
           id="iso-search"
         />
+        {isAdmin && storage?.mode === "upstash-kv" && (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+            <Check className="w-3.5 h-3.5" />
+            Cloud KV Synced
+          </span>
+        )}
         {isAdmin && (
           <button
             type="button"

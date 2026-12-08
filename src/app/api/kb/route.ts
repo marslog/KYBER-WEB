@@ -9,6 +9,7 @@ import {
   updateKbPost,
   type KbPostInput,
 } from "@/lib/kbStore";
+import { getStorageStatus } from "@/lib/persistentJsonStore";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -37,6 +38,7 @@ export async function GET() {
       role: session.role,
       isAdmin: isPortalAdmin(session),
       username: session.username,
+      storage: getStorageStatus(),
     },
     { headers: NO_STORE }
   );

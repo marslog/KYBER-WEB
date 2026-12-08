@@ -1,6 +1,10 @@
-import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
+import {
+  readPersistentStore,
+  writePersistentStore,
+  type PersistentStoreSpec,
+} from "@/lib/persistentJsonStore";
 import { hashPortalPassword, verifyPortalPassword } from "@/lib/portalPassword";
 import { getPortalAdminCredentials } from "@/lib/portalSession";
 import {
@@ -37,8 +41,6 @@ const STORE_PATH =
   process.env.PORTAL_USERS_FILE?.trim() ||
   path.join(process.cwd(), "data", "portal-users.json");
 
-let memoryStore: PortalUserStoreFile | null = null;
-
 function nowIso(): string {
   return new Date().toISOString();
 }
@@ -74,37 +76,31 @@ function createSeedStore(): PortalUserStoreFile {
   };
 }
 
+function isValidPortalUserStore(candidate: unknown): candidate is PortalUserStoreFile {
+  if (!candidate || typeof candidate !== "object") return false;
+  const obj = candidate as Partial<PortalUserStoreFile>;
+  return obj.version === 1 && Array.isArray(obj.users);
+}
+
+const USER_STORE_SPEC: PersistentStoreSpec<PortalUserStoreFile> = {
+  kvKey: "kyber:portal:users:v1",
+  diskPath: STORE_PATH,
+  tmpFileName: "kyber-portal-users.json",
+  validate: isValidPortalUserStore,
+  createSeed: createSeedStore,
+};
+
 async function persistStore(store: PortalUserStoreFile): Promise<void> {
-  memoryStore = store;
-  try {
-    await mkdir(path.dirname(STORE_PATH), { recursive: true });
-    await writeFile(STORE_PATH, JSON.stringify(store, null, 2), "utf8");
-  } catch {
-    // Serverless filesystem may be read-only; keep in-memory for this instance.
-  }
+  await writePersistentStore(USER_STORE_SPEC, store);
 }
 
 async function loadStore(): Promise<PortalUserStoreFile> {
-  if (memoryStore) return memoryStore;
-
-  try {
-    const raw = await readFile(/*turbopackIgnore: true*/ STORE_PATH, "utf8");
-    const parsed = JSON.parse(raw) as PortalUserStoreFile;
-    if (parsed?.version === 1 && Array.isArray(parsed.users)) {
-      parsed.users = parsed.users.map((user) => ({
-        ...user,
-        ...readPartnerProfile(user),
-      }));
-      memoryStore = parsed;
-      return parsed;
-    }
-  } catch {
-    // Seed on first use.
-  }
-
-  const seeded = createSeedStore();
-  await persistStore(seeded);
-  return seeded;
+  const store = await readPersistentStore(USER_STORE_SPEC);
+  store.users = store.users.map((user) => ({
+    ...user,
+    ...readPartnerProfile(user),
+  }));
+  return store;
 }
 
 export async function listPortalUsers(): Promise<PortalUserPublic[]> {

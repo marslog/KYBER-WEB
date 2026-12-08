@@ -1,7 +1,11 @@
-import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import type { HardwareInput, HardwareRecord } from "@/lib/hardwareTypes";
+import {
+  readPersistentStore,
+  writePersistentStore,
+  type PersistentStoreSpec,
+} from "@/lib/persistentJsonStore";
 
 interface HardwareStoreFile {
   version: 1;
@@ -11,8 +15,6 @@ interface HardwareStoreFile {
 const STORE_PATH =
   process.env.PORTAL_HARDWARE_FILE?.trim() ||
   path.join(process.cwd(), "data", "hardware-inventory.json");
-
-let memoryStore: HardwareStoreFile | null = null;
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -95,33 +97,26 @@ function createSeedStore(): HardwareStoreFile {
   };
 }
 
+function isValidHardwareStore(candidate: unknown): candidate is HardwareStoreFile {
+  if (!candidate || typeof candidate !== "object") return false;
+  const obj = candidate as Partial<HardwareStoreFile>;
+  return obj.version === 1 && Array.isArray(obj.items);
+}
+
+const HARDWARE_STORE_SPEC: PersistentStoreSpec<HardwareStoreFile> = {
+  kvKey: "kyber:portal:hardware:v1",
+  diskPath: STORE_PATH,
+  tmpFileName: "kyber-hardware-inventory.json",
+  validate: isValidHardwareStore,
+  createSeed: createSeedStore,
+};
+
 async function persistStore(store: HardwareStoreFile): Promise<void> {
-  memoryStore = store;
-  try {
-    await mkdir(path.dirname(STORE_PATH), { recursive: true });
-    await writeFile(STORE_PATH, JSON.stringify(store, null, 2), "utf8");
-  } catch {
-    // Serverless read-only filesystem fallback to memory
-  }
+  await writePersistentStore(HARDWARE_STORE_SPEC, store);
 }
 
 async function loadStore(): Promise<HardwareStoreFile> {
-  if (memoryStore) return memoryStore;
-
-  try {
-    const raw = await readFile(/*turbopackIgnore: true*/ STORE_PATH, "utf8");
-    const parsed = JSON.parse(raw) as HardwareStoreFile;
-    if (parsed?.version === 1 && Array.isArray(parsed.items)) {
-      memoryStore = parsed;
-      return parsed;
-    }
-  } catch {
-    // Seed on first read
-  }
-
-  const seeded = createSeedStore();
-  await persistStore(seeded);
-  return seeded;
+  return readPersistentStore(HARDWARE_STORE_SPEC);
 }
 
 export async function listHardwareRecords(): Promise<HardwareRecord[]> {
