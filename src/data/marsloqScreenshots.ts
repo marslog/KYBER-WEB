@@ -20,7 +20,7 @@ const MARSLOQ_SHOTS: ProductScreenshot[] = [
     id: "admin-dashboard",
     title: "Admin Dashboard",
     description:
-      "Live system overview with 5,400+ events, CPU/memory gauges, severity distribution, vendor sources, and top host analytics.",
+      "MARSLOQ v2.1.3 live telemetry console with 64,381+ events, 218.85 EPS pulse waveform, CPU & memory arc gauges, KYBER-20k license governance, severity & vendor distribution, and top host volume.",
     image: "/assets/screenshots/marsloq-admin-dashboard.png",
     category: "Dashboard",
   },
@@ -44,7 +44,7 @@ const MARSLOQ_SHOTS: ProductScreenshot[] = [
     id: "device-monitoring",
     title: "Device Monitoring",
     description:
-      "Infrastructure overview with service map, firewall load gauges, interface status, and top host utilization.",
+      "Infrastructure & SNMP/ICMP device dashboard featuring multi-vendor hexagon Resource Map (FortiGate, Sophos, Switch, VMware), interface Up/Down throughput, LED host utilization bars, 187.35 Mbps 24h bandwidth analytics, and active alerts.",
     image: "/assets/screenshots/marsloq-device-monitoring.png",
     category: "Devices",
   },

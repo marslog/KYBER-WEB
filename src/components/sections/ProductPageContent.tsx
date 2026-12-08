@@ -6,6 +6,7 @@ import HciControlPlaneDiagram from "@/components/sections/diagrams/HciControlPla
 import { HCI_CONTROL_PLANE } from "@/data/hciControlPlane";
 import FaqAccordion from "@/components/sections/FaqAccordion";
 import LogSizingCalculator from "@/components/sections/LogSizingCalculator";
+import MarsloqConsoleShowcaseSection from "@/components/sections/MarsloqConsoleShowcaseSection";
 import MarsloqMobileSocSection from "@/components/sections/MarsloqMobileSocSection";
 import { HCI_VIRTUALIZATION_FAQ, LOG_MANAGEMENT_FAQ } from "@/data/seoFaq";
 
@@ -157,6 +158,7 @@ export default function ProductPageContent({ product }: { product: ProductPageDa
         product.slug === "siem" ||
         product.slug === "ai-operations") && (
         <>
+          <MarsloqConsoleShowcaseSection />
           <MarsloqMobileSocSection />
           <LogSizingCalculator />
           <FaqAccordion

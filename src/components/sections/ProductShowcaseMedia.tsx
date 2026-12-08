@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Layers, Monitor, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Layers, Monitor, Play, X } from "lucide-react";
 import {
   PLATFORM_SHOWCASE_VIEWS,
   SHOWCASE_AUTOPLAY_MS,
@@ -51,6 +51,7 @@ export default function ProductShowcaseMedia({ product }: { product: Presentatio
 
   const [activeView, setActiveView] = useState<ShowcaseViewId>("architecture");
   const [uiIndex, setUiIndex] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [inView, setInView] = useState(false);
   const [autoplayPaused, setAutoplayPaused] = useState(false);
   const [autoplayEpoch, setAutoplayEpoch] = useState(0);
@@ -62,7 +63,7 @@ export default function ProductShowcaseMedia({ product }: { product: Presentatio
     .map((value) => Number.parseInt(value.trim(), 10));
 
   const autoplayEnabled =
-    !reducedMotion && viewOptions.length > 1 && inView && !autoplayPaused;
+    !reducedMotion && viewOptions.length > 1 && inView && !autoplayPaused && !lightboxOpen;
 
   const pauseAutoplay = useCallback((resumeAfterMs = SHOWCASE_AUTOPLAY_MS.resumeAfterInteraction) => {
     setAutoplayPaused(true);
@@ -174,7 +175,23 @@ export default function ProductShowcaseMedia({ product }: { product: Presentatio
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="product-showcase-media__frame product-showcase-media__frame--ui">
+                <div
+                  onClick={() => {
+                    pauseAutoplay();
+                    setLightboxOpen(true);
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      pauseAutoplay();
+                      setLightboxOpen(true);
+                    }
+                  }}
+                  title={`Click to enlarge ${activeUiSlide.title}`}
+                  className="product-showcase-media__frame product-showcase-media__frame--ui relative group cursor-zoom-in"
+                >
                   <Image
                     src={activeUiSlide.image}
                     alt={activeUiSlide.imageAlt}
@@ -185,6 +202,9 @@ export default function ProductShowcaseMedia({ product }: { product: Presentatio
                     className="product-showcase-media__image"
                     priority={uiIndex === 0}
                   />
+                  <span className="pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-[#0a0a0a]/80 text-white text-[10px] font-mono font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+                    Click to expand
+                  </span>
                 </div>
               </motion.div>
             )}
@@ -297,6 +317,67 @@ export default function ProductShowcaseMedia({ product }: { product: Presentatio
 
       {activeUiSlide && activeView === "ui" && (
         <p className="product-showcase-media__caption">{activeUiSlide.title}</p>
+      )}
+
+      {lightboxOpen && activeUiSlide && (
+        <div
+          className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-6"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <div
+            className="w-full max-w-6xl flex items-center justify-between gap-4 mb-3 text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-[#ff9f43]">
+                {product.name} Interface · {uiIndex + 1} / {uiSlides.length}
+              </p>
+              <h3 className="text-base sm:text-lg font-semibold">{activeUiSlide.title}</h3>
+            </div>
+            <div className="flex items-center gap-2">
+              {uiSlides.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setUiIndex((i) => (i - 1 + uiSlides.length) % uiSlides.length)}
+                    className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                    aria-label="Previous screenshot"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUiIndex((i) => (i + 1) % uiSlides.length)}
+                    className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                    aria-label="Next screenshot"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                className="p-2 rounded-full bg-white/15 hover:bg-[#ff5c00] text-white transition cursor-pointer"
+                aria-label="Close expanded screenshot"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="relative max-w-6xl w-full max-h-[82vh] rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-white flex items-center justify-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={activeUiSlide.image}
+              alt={activeUiSlide.imageAlt}
+              className="max-h-[82vh] w-auto max-w-full object-contain"
+            />
+          </div>
+        </div>
       )}
     </div>
   );

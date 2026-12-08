@@ -276,15 +276,25 @@ export const MARSLOQ_PRESENTATION: PresentationProduct = {
   showcaseUiSlides: [
     {
       id: "admin-dashboard",
-      title: "Admin dashboard",
+      title: "Admin Dashboard",
       image: "/assets/screenshots/marsloq-admin-dashboard.png",
-      imageAlt: "MARSLOQ admin dashboard with live events and severity analytics",
+      imageAlt:
+        "MARSLOQ v2.1.3 Admin Dashboard with 64,381 live events, 218.85 EPS pulse, CPU/RAM arc gauges, KYBER-20k license bar, severity & vendor donuts, and top hosts",
       width: 1440,
-      height: 1065,
+      height: 980,
+    },
+    {
+      id: "device-monitoring",
+      title: "Device Monitoring",
+      image: "/assets/screenshots/marsloq-device-monitoring.png",
+      imageAlt:
+        "MARSLOQ v2.1.3 Infrastructure & Device Monitoring with hexagon resource map, Fortigate load detail, interface telemetry, LED host utilization, and 24h bandwidth analytics",
+      width: 1440,
+      height: 980,
     },
     {
       id: "log-search",
-      title: "Log search",
+      title: "Log Search",
       image: "/assets/screenshots/marsloq-log-search.png",
       imageAlt: "MARSLOQ centralized log search interface",
       width: 1440,
@@ -297,14 +307,6 @@ export const MARSLOQ_PRESENTATION: PresentationProduct = {
       imageAlt: "MARSLOQ custom daily canvas report with log severity, hosts, and IP analytics",
       width: 1024,
       height: 716,
-    },
-    {
-      id: "device-monitoring",
-      title: "Device monitoring",
-      image: "/assets/screenshots/marsloq-device-monitoring.png",
-      imageAlt: "MARSLOQ infrastructure overview with service map, load detail, and top hosts",
-      width: 1024,
-      height: 623,
     },
   ],
   stackLayers: [
