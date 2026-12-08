@@ -84,9 +84,12 @@ export async function listKbPosts(): Promise<KbPost[]> {
   return [...store.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function getKbPostById(id: string): Promise<KbPost | null> {
+export async function getKbPostById(idOrSlug: string): Promise<KbPost | null> {
   const store = await loadKbStore();
-  return store.items.find((item) => item.id === id) || null;
+  const key = decodeURIComponent(idOrSlug).trim();
+  return (
+    store.items.find((item) => item.id === key || item.slug === key) || null
+  );
 }
 
 export async function createKbPost(

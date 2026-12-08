@@ -50,7 +50,7 @@ export async function middleware(request: NextRequest) {
   const session = await parsePortalSessionToken(token);
   const pathname = request.nextUrl.pathname;
 
-  if (pathname === KNOWLEDGE_BASE_NAV.href) {
+  if (pathname === KNOWLEDGE_BASE_NAV.href || pathname.startsWith("/resources/kb/")) {
     if (session) {
       const res = NextResponse.next();
       return maybeRefreshSession(request, res);
@@ -116,6 +116,7 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/resources/kb",
+    "/resources/kb/:path*",
     "/account-management",
     "/visitor-analytics",
     "/visitor-analytics/:path*",

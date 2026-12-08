@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import Link from "next/link";
 import {
   Search,
   Plus,
@@ -9,19 +10,24 @@ import {
   Calendar,
   Users as User,
   Clock,
-  ArrowRight,
+  ExternalLink,
   Check,
-  Copy,
   X,
   Loader2,
   AlertCircle,
   Shield,
   Eye,
-  ChevronRight,
   FileText,
   UploadCloud,
 } from "lucide-react";
 import type { KbPost, KbPostInput } from "@/lib/kbStore";
+import KbMarkdownRenderer, {
+  combineContentAndImageRefs,
+  countPostImages,
+  getKbReadTime,
+  parseContentAndImageRefs,
+  stripImageDefinitions,
+} from "@/components/sections/KbMarkdownRenderer";
 
 function BookOpen(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -65,66 +71,6 @@ function LinkChainIcon(props: React.SVGProps<SVGSVGElement>) {
       <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
       <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
     </svg>
-  );
-}
-
-/* ── Helpers for Markdown Image References & Client-Side Compression ── */
-const REF_DEF_LINE_RE = /^\[(img-[a-zA-Z0-9_-]+)\]:\s*(data:image\/[^\s]+|https?:\/\/[^\s]+|\/[^\s]+)\s*$/;
-
-function stripImageDefinitions(raw: string): string {
-  return raw
-    .split("\n")
-    .filter((line) => !REF_DEF_LINE_RE.test(line.trim()))
-    .join("\n")
-    .trimEnd();
-}
-
-function parseContentAndImageRefs(raw: string): {
-  bodyText: string;
-  refs: Record<string, string>;
-} {
-  const refs: Record<string, string> = {};
-  const bodyLines: string[] = [];
-
-  for (const line of raw.split("\n")) {
-    const m = line.trim().match(REF_DEF_LINE_RE);
-    if (m) {
-      refs[m[1].toLowerCase()] = m[2];
-    } else {
-      bodyLines.push(line);
-    }
-  }
-
-  return {
-    bodyText: bodyLines.join("\n").trimEnd(),
-    refs,
-  };
-}
-
-function combineContentAndImageRefs(
-  bodyText: string,
-  refs: Record<string, string>,
-): string {
-  const trimmedBody = bodyText.trim();
-  const usedEntries = Object.entries(refs).filter(([id]) => {
-    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const usageRe = new RegExp(`!\\[[^\\]]*\\]\\[${escaped}\\]`, "i");
-    return usageRe.test(trimmedBody);
-  });
-
-  if (usedEntries.length === 0) return trimmedBody;
-
-  const refBlock = usedEntries.map(([id, url]) => `[${id}]: ${url}`).join("\n");
-  return `${trimmedBody}\n\n${refBlock}`;
-}
-
-function isSafeImageSrc(src: string): boolean {
-  const s = src.trim();
-  return (
-    s.startsWith("https://") ||
-    s.startsWith("http://") ||
-    s.startsWith("/") ||
-    /^data:image\/(webp|png|jpeg|jpg|gif);base64,/i.test(s)
   );
 }
 
@@ -172,11 +118,6 @@ async function compressImageFileToDataUrl(file: File): Promise<string> {
   }
 }
 
-function countPostImages(content: string): number {
-  const matches = content.match(/!\[[^\]]*\](?:\([^)]+\)|\[[^\]]+\])/g);
-  return matches ? matches.length : 0;
-}
-
 interface KnowledgeBasePanelProps {
   isAdmin: boolean;
   currentUser?: string;
@@ -198,13 +139,11 @@ export default function KnowledgeBasePanel({
   const [storage, setStorage] = useState<{ persistent: boolean; mode: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [recentSavedPost, setRecentSavedPost] = useState<KbPost | null>(null);
 
   // Filters
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
-
-  // Detail reader
-  const [readingPost, setReadingPost] = useState<KbPost | null>(null);
 
   // Editor modal (Admin only)
   const [editingPost, setEditingPost] = useState<KbPost | null>(null);
@@ -215,10 +154,6 @@ export default function KnowledgeBasePanel({
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
-  // Copied code feedback
-  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
-
-  // Load posts
   const fetchPosts = async () => {
     try {
       setLoading(true);
@@ -241,7 +176,6 @@ export default function KnowledgeBasePanel({
     void fetchPosts();
   }, []);
 
-  // Filtered posts (excluding base64 image payloads from keyword search)
   const filteredPosts = useMemo(() => {
     return posts.filter((p) => {
       const matchCat =
@@ -263,7 +197,6 @@ export default function KnowledgeBasePanel({
     });
   }, [posts, selectedCategory, search]);
 
-  // Handle Delete (Admin) via single /api/kb?id=... container
   const confirmDelete = async () => {
     if (!deletingId || !isAdmin) return;
     try {
@@ -277,7 +210,7 @@ export default function KnowledgeBasePanel({
         throw new Error(data.error || "Failed to delete post");
       }
       setPosts((prev) => prev.filter((p) => p.id !== deletingId));
-      if (readingPost?.id === deletingId) setReadingPost(null);
+      if (recentSavedPost?.id === deletingId) setRecentSavedPost(null);
       setDeleteConfirmOpen(false);
       setDeletingId(null);
     } catch (err) {
@@ -285,20 +218,6 @@ export default function KnowledgeBasePanel({
     } finally {
       setActionLoading(false);
     }
-  };
-
-  const handleCopyCode = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedCodeId(id);
-    setTimeout(() => setCopiedCodeId(null), 2000);
-  };
-
-  // Helper for reading time (ignores base64 image data lines)
-  const getReadTime = (content: string) => {
-    const cleanText = stripImageDefinitions(content);
-    const words = cleanText.trim().split(/\s+/).filter(Boolean).length;
-    const mins = Math.max(1, Math.ceil(words / 180));
-    return `${mins} min read`;
   };
 
   return (
@@ -313,6 +232,35 @@ export default function KnowledgeBasePanel({
             <p className="text-amber-800 mt-0.5">
               Open <strong>Vercel Dashboard → Project (kyber-web) → Storage → Create Database → Upstash (Serverless Redis - Free)</strong>, connect it to this project, and click <strong>Redeploy</strong> once.
             </p>
+          </div>
+        </div>
+      )}
+
+      {recentSavedPost && (
+        <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 text-xs sm:text-sm flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>
+              Saved guide <strong>&ldquo;{recentSavedPost.title}&rdquo;</strong> to database.
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              href={`/resources/kb/${encodeURIComponent(recentSavedPost.id)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0a0a0a] text-white text-xs font-medium hover:bg-[#ff5c00] transition"
+            >
+              <span>Open Full Page</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setRecentSavedPost(null)}
+              className="text-emerald-700 hover:text-emerald-950 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         </div>
       )}
@@ -352,13 +300,12 @@ export default function KnowledgeBasePanel({
             </div>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               {isAdmin
-                ? "Publish and edit step-by-step installation guides with screenshots, CLI commands, and diagrams."
-                : "You have read-only access. You can explore, search, and view technical guides, screenshots, and commands."}
+                ? "Click any guide to open its full-page documentation view in a new tab, or create and edit guides below."
+                : "Click any guide to open the full-page installation steps, screenshots, and commands in a new tab."}
             </p>
           </div>
         </div>
 
-        {/* Admin Action Button */}
         {isAdmin && (
           <button
             type="button"
@@ -396,7 +343,6 @@ export default function KnowledgeBasePanel({
           )}
         </div>
 
-        {/* Category Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 scrollbar-none text-xs">
           <Filter className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 mr-1" />
           {CATEGORIES.map((cat) => {
@@ -467,6 +413,7 @@ export default function KnowledgeBasePanel({
               post.category.toLowerCase().includes("install") ||
               post.category.toLowerCase().includes("setup");
             const imgCount = countPostImages(post.content);
+            const articleHref = `/resources/kb/${encodeURIComponent(post.id)}`;
 
             return (
               <div
@@ -499,16 +446,20 @@ export default function KnowledgeBasePanel({
                     </div>
                     <span className="flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
                       <Clock className="w-3 h-3" />
-                      {getReadTime(post.content)}
+                      {getKbReadTime(post.content)}
                     </span>
                   </div>
 
-                  {/* Title */}
-                  <h3
-                    onClick={() => setReadingPost(post)}
-                    className="text-base font-semibold text-[var(--text)] group-hover:text-[#ff5c00] transition-colors cursor-pointer line-clamp-2 leading-snug mb-2"
-                  >
-                    {post.title}
+                  {/* Title opens full-page guide in a new tab */}
+                  <h3 className="text-base font-semibold text-[var(--text)] leading-snug mb-2">
+                    <Link
+                      href={articleHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group-hover:text-[#ff5c00] transition-colors line-clamp-2 inline-flex items-start gap-1.5"
+                    >
+                      <span>{post.title}</span>
+                    </Link>
                   </h3>
 
                   {/* Summary */}
@@ -560,8 +511,7 @@ export default function KnowledgeBasePanel({
                       <>
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
+                          onClick={() => {
                             setEditingPost(post);
                             setIsCreating(false);
                           }}
@@ -572,8 +522,7 @@ export default function KnowledgeBasePanel({
                         </button>
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
+                          onClick={() => {
                             setDeletingId(post.id);
                             setDeleteConfirmOpen(true);
                           }}
@@ -585,147 +534,20 @@ export default function KnowledgeBasePanel({
                       </>
                     )}
 
-                    <button
-                      type="button"
-                      onClick={() => setReadingPost(post)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text)] hover:text-[#ff5c00] transition-colors ml-1 cursor-pointer"
+                    <Link
+                      href={articleHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text)] hover:text-[#ff5c00] transition-colors ml-1"
                     >
-                      Read guide <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                      <span>Read guide</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
                 </div>
               </div>
             );
           })}
-        </div>
-      )}
-
-      {/* ── Reading Modal / Drawer ── */}
-      {readingPost && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
-          <div className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-[var(--border)] overflow-hidden my-8 max-h-[90vh] flex flex-col">
-            {/* Header */}
-            <div className="sticky top-0 z-10 bg-white border-b border-[var(--border)] px-6 py-4 flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--brand)] bg-[var(--brand-soft)] px-2.5 py-0.5 rounded-md">
-                    {readingPost.category}
-                  </span>
-                  <span className="text-xs text-[var(--text-muted)]">
-                    • {getReadTime(readingPost.content)}
-                  </span>
-                </div>
-                <h2 className="text-lg sm:text-xl font-bold text-[var(--text)] truncate">
-                  {readingPost.title}
-                </h2>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                {isAdmin && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const post = readingPost;
-                        setReadingPost(null);
-                        setEditingPost(post);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--text)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDeletingId(readingPost.id);
-                        setDeleteConfirmOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-xs font-medium text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Delete</span>
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setReadingPost(null)}
-                  className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Body Content */}
-            <div className="p-6 sm:p-8 overflow-y-auto space-y-6">
-              {/* Meta information bar */}
-              <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text-secondary)]">
-                <div className="flex items-center gap-4">
-                  <span className="flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-[var(--brand)]" />
-                    Author: <span className="font-medium text-[var(--text)]">{readingPost.author}</span>
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-[var(--brand)]" />
-                    Published:{" "}
-                    <span className="font-medium text-[var(--text)]">
-                      {new Date(readingPost.createdAt).toLocaleDateString("en-GB", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </span>
-                  </span>
-                </div>
-
-                {readingPost.tags && readingPost.tags.length > 0 && (
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {readingPost.tags.map((t) => (
-                      <span
-                        key={t}
-                        className="text-[10px] font-mono px-2 py-0.5 rounded bg-white border border-[var(--border)] text-[var(--text)]"
-                      >
-                        #{t}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Summary callout */}
-              {readingPost.summary && (
-                <div className="p-4 rounded-xl border-l-4 border-l-[#ff5c00] bg-[var(--bg-subtle)] text-sm text-[var(--text)] leading-relaxed">
-                  <span className="font-semibold block mb-1 text-[var(--text)]">
-                    Guide Summary
-                  </span>
-                  {readingPost.summary}
-                </div>
-              )}
-
-              {/* Rendered content */}
-              <div className="prose max-w-none text-sm text-[var(--text)] leading-relaxed space-y-4">
-                <SimpleMarkdownRenderer
-                  content={readingPost.content}
-                  onCopyCode={handleCopyCode}
-                  copiedId={copiedCodeId}
-                />
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="sticky bottom-0 bg-[var(--bg-subtle)] border-t border-[var(--border)] px-6 py-3 flex items-center justify-between text-xs text-[var(--text-muted)]">
-              <span>Last updated: {new Date(readingPost.updatedAt).toLocaleDateString("en-GB")}</span>
-              <button
-                type="button"
-                onClick={() => setReadingPost(null)}
-                className="px-4 py-1.5 rounded-full bg-[#0a0a0a] text-white font-medium hover:bg-[#ff5c00] transition cursor-pointer"
-              >
-                Close Reader
-              </button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -749,7 +571,7 @@ export default function KnowledgeBasePanel({
             });
             setIsCreating(false);
             setEditingPost(null);
-            setReadingPost(saved);
+            setRecentSavedPost(saved);
           }}
         />
       )}
@@ -799,338 +621,8 @@ export default function KnowledgeBasePanel({
   );
 }
 
-/* ── Inline Markdown Formatter (**bold**, `code`, [link](url)) ── */
-function renderInlineTokens(text: string): React.ReactNode {
-  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;
-  const parts = text.split(tokenRegex);
-
-  return parts.map((part, idx) => {
-    if (!part) return null;
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-      return (
-        <strong key={idx} className="font-semibold text-[var(--text)]">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
-      return (
-        <code
-          key={idx}
-          className="px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border)] font-mono text-[12px] text-[#0a0a0a]"
-        >
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    const linkMatch = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
-    if (linkMatch) {
-      return (
-        <a
-          key={idx}
-          href={linkMatch[2]}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[#ff5c00] underline hover:no-underline font-medium"
-        >
-          {linkMatch[1]}
-        </a>
-      );
-    }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
-  });
-}
-
-/* ── Markdown, Step Lists, Images & Code Block Renderer ─────────── */
-function SimpleMarkdownRenderer({
-  content,
-  onCopyCode,
-  copiedId,
-  extraRefs,
-}: {
-  content: string;
-  onCopyCode: (text: string, id: string) => void;
-  copiedId: string | null;
-  extraRefs?: Record<string, string>;
-}) {
-  const [zoomImage, setZoomImage] = useState<{ src: string; alt: string } | null>(null);
-
-  const sections = useMemo(() => {
-    const { bodyText, refs } = parseContentAndImageRefs(content);
-    const mergedRefs: Record<string, string> = { ...refs };
-    if (extraRefs) {
-      for (const [k, v] of Object.entries(extraRefs)) {
-        mergedRefs[k.toLowerCase()] = v;
-      }
-    }
-
-    const lines = bodyText.split("\n");
-    const elements: Array<
-      | { type: "h2"; content: string }
-      | { type: "h3"; content: string }
-      | { type: "p"; content: string }
-      | { type: "code"; content: string; codeLang: string }
-      | { type: "ulist"; items: string[] }
-      | { type: "olist"; items: string[] }
-      | { type: "image"; alt: string; src: string }
-    > = [];
-
-    let inCode = false;
-    let codeBuffer: string[] = [];
-    let codeLang = "";
-    let ulistBuffer: string[] = [];
-    let olistBuffer: string[] = [];
-
-    const flushLists = () => {
-      if (ulistBuffer.length > 0) {
-        elements.push({ type: "ulist", items: [...ulistBuffer] });
-        ulistBuffer = [];
-      }
-      if (olistBuffer.length > 0) {
-        elements.push({ type: "olist", items: [...olistBuffer] });
-        olistBuffer = [];
-      }
-    };
-
-    const resolveImageLine = (trimmed: string): { alt: string; src: string } | null => {
-      // 1. Reference syntax: ![alt][img-1]
-      const refMatch = trimmed.match(/^!\[([^\]]*)\]\[([^\]]+)\]$/);
-      if (refMatch) {
-        const alt = refMatch[1].trim();
-        const refId = refMatch[2].trim().toLowerCase();
-        const resolved = mergedRefs[refId];
-        if (resolved && isSafeImageSrc(resolved)) {
-          return { alt, src: resolved };
-        }
-      }
-      // 2. Inline syntax: ![alt](https://... or data:image/...)
-      const inlineMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-      if (inlineMatch) {
-        const alt = inlineMatch[1].trim();
-        const rawSrc = inlineMatch[2].trim();
-        if (isSafeImageSrc(rawSrc)) {
-          return { alt, src: rawSrc };
-        }
-      }
-      return null;
-    };
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      const trimmed = line.trim();
-
-      if (line.startsWith("```")) {
-        if (!inCode) {
-          flushLists();
-          inCode = true;
-          codeLang = line.replace("```", "").trim();
-          codeBuffer = [];
-        } else {
-          inCode = false;
-          elements.push({
-            type: "code",
-            content: codeBuffer.join("\n"),
-            codeLang,
-          });
-          codeBuffer = [];
-        }
-        continue;
-      }
-
-      if (inCode) {
-        codeBuffer.push(line);
-        continue;
-      }
-
-      const img = resolveImageLine(trimmed);
-      if (img) {
-        flushLists();
-        elements.push({ type: "image", alt: img.alt, src: img.src });
-        continue;
-      }
-
-      if (line.startsWith("## ")) {
-        flushLists();
-        elements.push({ type: "h2", content: line.replace("## ", "").trim() });
-      } else if (line.startsWith("### ")) {
-        flushLists();
-        elements.push({ type: "h3", content: line.replace("### ", "").trim() });
-      } else if (/^\s*[-*]\s+/.test(line)) {
-        if (olistBuffer.length > 0) {
-          elements.push({ type: "olist", items: [...olistBuffer] });
-          olistBuffer = [];
-        }
-        ulistBuffer.push(line.replace(/^\s*[-*]\s+/, ""));
-      } else if (/^\s*\d+\.\s+/.test(line)) {
-        if (ulistBuffer.length > 0) {
-          elements.push({ type: "ulist", items: [...ulistBuffer] });
-          ulistBuffer = [];
-        }
-        olistBuffer.push(line.replace(/^\s*\d+\.\s+/, ""));
-      } else if (trimmed.length > 0) {
-        flushLists();
-        elements.push({ type: "p", content: line });
-      } else {
-        flushLists();
-      }
-    }
-
-    flushLists();
-    if (inCode && codeBuffer.length > 0) {
-      elements.push({ type: "code", content: codeBuffer.join("\n"), codeLang });
-    }
-
-    return elements;
-  }, [content, extraRefs]);
-
-  return (
-    <>
-      <div className="space-y-4">
-        {sections.map((el, idx) => {
-          if (el.type === "h2") {
-            return (
-              <h3
-                key={idx}
-                className="text-lg font-bold text-[var(--text)] pt-4 pb-1 border-b border-[var(--border)] flex items-center gap-2"
-              >
-                <ChevronRight className="w-4 h-4 text-[#ff5c00] shrink-0" />
-                {el.content}
-              </h3>
-            );
-          }
-          if (el.type === "h3") {
-            return (
-              <h4 key={idx} className="text-base font-semibold text-[var(--text)] pt-2">
-                {el.content}
-              </h4>
-            );
-          }
-          if (el.type === "ulist") {
-            return (
-              <ul key={idx} className="list-disc list-inside space-y-1.5 pl-2 text-sm text-[var(--text)]">
-                {el.items.map((it, i) => (
-                  <li key={i} className="leading-relaxed">
-                    {renderInlineTokens(it)}
-                  </li>
-                ))}
-              </ul>
-            );
-          }
-          if (el.type === "olist") {
-            return (
-              <ol key={idx} className="list-decimal list-inside space-y-1.5 pl-2 text-sm text-[var(--text)]">
-                {el.items.map((it, i) => (
-                  <li key={i} className="leading-relaxed">
-                    {renderInlineTokens(it)}
-                  </li>
-                ))}
-              </ol>
-            );
-          }
-          if (el.type === "image") {
-            return (
-              <figure
-                key={idx}
-                className="my-4 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] overflow-hidden shadow-sm"
-              >
-                <div
-                  onClick={() => setZoomImage({ src: el.src, alt: el.alt })}
-                  className="relative flex items-center justify-center bg-slate-950/5 p-2 sm:p-3 cursor-zoom-in group"
-                  title="Click to enlarge image"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={el.src}
-                    alt={el.alt || "Installation step screenshot"}
-                    loading="lazy"
-                    className="max-h-[480px] w-auto max-w-full rounded-lg border border-[var(--border)] bg-white object-contain transition-transform duration-200 group-hover:scale-[1.01]"
-                  />
-                </div>
-                {el.alt && (
-                  <figcaption className="px-4 py-2 text-xs text-[var(--text-secondary)] border-t border-[var(--border)] bg-white flex items-center justify-between gap-2">
-                    <span>{el.alt}</span>
-                    <span className="text-[10px] text-[var(--text-muted)] shrink-0">Click image to zoom</span>
-                  </figcaption>
-                )}
-              </figure>
-            );
-          }
-          if (el.type === "code") {
-            const codeId = `code-block-${idx}`;
-            const isCopied = copiedId === codeId;
-            return (
-              <div
-                key={idx}
-                className="relative my-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-100 overflow-hidden text-xs font-mono shadow-inner"
-              >
-                <div className="flex items-center justify-between px-4 py-2 bg-slate-900 border-b border-slate-800 text-[11px] text-slate-400">
-                  <span>{el.codeLang || "bash / config"}</span>
-                  <button
-                    type="button"
-                    onClick={() => onCopyCode(el.content, codeId)}
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer"
-                  >
-                    {isCopied ? (
-                      <>
-                        <Check className="w-3 h-3 text-emerald-400" />
-                        <span className="text-emerald-400">Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3 h-3" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                <pre className="p-4 overflow-x-auto leading-relaxed">
-                  <code>{el.content}</code>
-                </pre>
-              </div>
-            );
-          }
-          return (
-            <p key={idx} className="text-sm text-[var(--text)] leading-relaxed">
-              {renderInlineTokens(el.content)}
-            </p>
-          );
-        })}
-      </div>
-
-      {/* ── Click-to-Zoom Lightbox ── */}
-      {zoomImage && (
-        <div
-          className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 cursor-zoom-out"
-          onClick={() => setZoomImage(null)}
-        >
-          <button
-            type="button"
-            onClick={() => setZoomImage(null)}
-            className="absolute top-4 right-4 p-2 rounded-full bg-white/10 text-white hover:bg-white/25 transition cursor-pointer"
-            aria-label="Close enlarged image"
-          >
-            <X className="w-5 h-5" />
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={zoomImage.src}
-            alt={zoomImage.alt || "Enlarged screenshot"}
-            className="max-w-[95vw] max-h-[85vh] rounded-xl object-contain shadow-2xl bg-white"
-            onClick={(e) => e.stopPropagation()}
-          />
-          {zoomImage.alt && (
-            <p className="mt-3 text-xs sm:text-sm text-white/90 font-medium text-center max-w-2xl">
-              {zoomImage.alt}
-            </p>
-          )}
-        </div>
-      )}
-    </>
-  );
-}
-
-/* ── Admin Post Editor Modal (with Upload / Paste / URL Images + Live Preview) ── */
-function PostEditorModal({
+/* ── Admin Post Editor Modal (exported for reuse on Full-Page Guide tab) ── */
+export function PostEditorModal({
   post,
   onClose,
   onSaved,
@@ -1156,12 +648,10 @@ function PostEditorModal({
   const [tagInput, setTagInput] = useState(post?.tags?.join(", ") || "");
   const [activeTab, setActiveTab] = useState<"write" | "preview">("write");
 
-  // Image insertion states
   const [compressingImg, setCompressingImg] = useState(false);
   const [showUrlPopover, setShowUrlPopover] = useState(false);
   const [extImgUrl, setExtImgUrl] = useState("");
   const [extImgCaption, setExtImgCaption] = useState("");
-  const [copiedPreviewCodeId, setCopiedPreviewCodeId] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1182,7 +672,8 @@ function PostEditorModal({
       const before = current.slice(0, start);
       const after = current.slice(end);
       const needsLeadingNewline = before.length > 0 && !before.endsWith("\n");
-      const leading = needsLeadingNewline ? "\n\n" : before.endsWith("\n\n") || before.length === 0 ? "" : "\n";
+      const leading =
+        needsLeadingNewline ? "\n\n" : before.endsWith("\n\n") || before.length === 0 ? "" : "\n";
       const trailing = after.startsWith("\n") ? "\n" : "\n\n";
       const updated = `${before}${leading}${snippet}${trailing}${after}`;
 
@@ -1213,7 +704,7 @@ function PostEditorModal({
         const defaultCaption =
           file.name && !file.name.startsWith("image.")
             ? file.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " ")
-            : `Step screenshot`;
+            : "Step screenshot";
         newRefs[shortId] = dataUrl;
         snippets.push(`![${defaultCaption}][${shortId}]`);
       }
@@ -1295,7 +786,6 @@ function PostEditorModal({
     }
 
     const fullContent = combineContentAndImageRefs(form.content, imageRefs);
-    // Guard against Vercel Free 4.5 MB body cap
     const approxBytes = new Blob([fullContent]).size;
     if (approxBytes > 3.8 * 1024 * 1024) {
       setError(
@@ -1319,9 +809,7 @@ function PostEditorModal({
         tags: parsedTags,
       };
 
-      const url = isEditing
-        ? `/api/kb?id=${encodeURIComponent(post.id)}`
-        : "/api/kb";
+      const url = isEditing ? `/api/kb?id=${encodeURIComponent(post.id)}` : "/api/kb";
       const method = isEditing ? "PUT" : "POST";
 
       const res = await fetch(url, {
@@ -1349,7 +837,6 @@ function PostEditorModal({
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
       <div className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-[var(--border)] overflow-hidden my-8 max-h-[92vh] flex flex-col">
-        {/* Header */}
         <div className="sticky top-0 z-10 bg-white border-b border-[var(--border)] px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-[#ff5c00]" />
@@ -1366,7 +853,6 @@ function PostEditorModal({
           </button>
         </div>
 
-        {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 flex-1">
           {error && (
             <div className="p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs flex items-center gap-2">
@@ -1435,7 +921,6 @@ function PostEditorModal({
             />
           </div>
 
-          {/* ── Content Authoring + Image Insertion Toolbar ── */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1443,7 +928,6 @@ function PostEditorModal({
                   Guide Content &amp; Screenshots <span className="text-rose-500">*</span>
                 </label>
 
-                {/* Write / Preview Tabs */}
                 <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-0.5 text-xs">
                   <button
                     type="button"
@@ -1470,7 +954,6 @@ function PostEditorModal({
                 </div>
               </div>
 
-              {/* Image Insertion Buttons */}
               <div className="flex items-center gap-2 flex-wrap">
                 <input
                   ref={imageFileInputRef}
@@ -1515,7 +998,6 @@ function PostEditorModal({
               </div>
             </div>
 
-            {/* External Image URL Input Bar */}
             {showUrlPopover && activeTab === "write" && (
               <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                 <input
@@ -1565,22 +1047,13 @@ function PostEditorModal({
                   required
                 />
                 <p className="text-[11px] text-[var(--text-muted)]">
-                  Tip: You can press <strong className="text-[var(--text-secondary)]">Ctrl + V</strong> to paste screenshots directly from Snipping Tool, drag &amp; drop images, click <strong className="text-[var(--text-secondary)]">Upload Image</strong> (auto-compressed WebP), or use <code className="font-mono">## Heading</code>, <code className="font-mono">1. Step</code>, and <code className="font-mono">```bash</code> code blocks.
+                  Tip: Press <strong className="text-[var(--text-secondary)]">Ctrl + V</strong> to paste screenshots directly from Snipping Tool, drag &amp; drop images, click <strong className="text-[var(--text-secondary)]">Upload Image</strong> (auto-compressed WebP), or use <code className="font-mono">## Heading</code>, <code className="font-mono">1. Step</code>, and <code className="font-mono">```bash</code> code blocks.
                 </p>
               </>
             ) : (
               <div className="min-h-[280px] max-h-[440px] overflow-y-auto p-5 rounded-xl border border-[var(--border)] bg-white">
                 {form.content.trim() ? (
-                  <SimpleMarkdownRenderer
-                    content={form.content}
-                    extraRefs={imageRefs}
-                    onCopyCode={(txt, id) => {
-                      navigator.clipboard.writeText(txt);
-                      setCopiedPreviewCodeId(id);
-                      setTimeout(() => setCopiedPreviewCodeId(null), 2000);
-                    }}
-                    copiedId={copiedPreviewCodeId}
-                  />
+                  <KbMarkdownRenderer content={form.content} extraRefs={imageRefs} />
                 ) : (
                   <p className="text-xs text-[var(--text-muted)] italic">
                     Nothing to preview yet. Switch to Write to add content and installation screenshots.
@@ -1589,7 +1062,6 @@ function PostEditorModal({
               </div>
             )}
 
-            {/* Attached Screenshots Thumbnail Strip */}
             {attachedRefEntries.length > 0 && (
               <div className="pt-2">
                 <p className="text-[11px] font-semibold text-[var(--text-secondary)] mb-1.5">
@@ -1630,7 +1102,6 @@ function PostEditorModal({
             )}
           </div>
 
-          {/* Footer actions */}
           <div className="pt-4 border-t border-[var(--border)] flex items-center justify-end gap-3">
             <button
               type="button"
