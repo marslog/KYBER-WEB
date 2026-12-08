@@ -21,6 +21,12 @@ export const HARDWARE_TRACKING_NAV = {
   description: "Log and track hardware details, specifications, and expiration dates",
 } as const;
 
+export const VISITOR_ANALYTICS_NAV = {
+  label: "Visitor Analytics",
+  href: "/visitor-analytics",
+  description: "View 1D, 7D, and 30D unique website visitors, page views, and top pages",
+} as const;
+
 export const REGISTER_NAV = {
   label: "Register",
   href: "/register",
@@ -46,6 +52,11 @@ export const ADMIN_NAV = {
 } as const;
 
 export const ADMIN_NAV_ITEMS = [
+  {
+    label: VISITOR_ANALYTICS_NAV.label,
+    href: VISITOR_ANALYTICS_NAV.href,
+    description: VISITOR_ANALYTICS_NAV.description,
+  },
   {
     label: ACCOUNT_MANAGEMENT_NAV.label,
     href: ACCOUNT_MANAGEMENT_NAV.href,

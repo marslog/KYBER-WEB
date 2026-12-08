@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import {
   ACCOUNT_MANAGEMENT_NAV,
   HARDWARE_TRACKING_NAV,
+  VISITOR_ANALYTICS_NAV,
   KNOWLEDGE_BASE_NAV,
   ISO_DOWNLOADS_NAV,
   REGISTER_NAV,
@@ -85,7 +86,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (pathname === ACCOUNT_MANAGEMENT_NAV.href || pathname === HARDWARE_TRACKING_NAV.href || pathname.startsWith("/hardware-tracking/")) {
+  if (
+    pathname === ACCOUNT_MANAGEMENT_NAV.href ||
+    pathname === HARDWARE_TRACKING_NAV.href ||
+    pathname.startsWith("/hardware-tracking/") ||
+    pathname === VISITOR_ANALYTICS_NAV.href ||
+    pathname.startsWith("/visitor-analytics/")
+  ) {
     if (session?.role === "admin") {
       const res = NextResponse.next();
       return maybeRefreshSession(request, res);
@@ -107,5 +114,16 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/resources/kb", "/account-management", "/register", "/register/:path*", "/hardware-tracking", "/hardware-tracking/:path*", "/iso-downloads", "/iso-downloads/:path*"],
+  matcher: [
+    "/resources/kb",
+    "/account-management",
+    "/visitor-analytics",
+    "/visitor-analytics/:path*",
+    "/register",
+    "/register/:path*",
+    "/hardware-tracking",
+    "/hardware-tracking/:path*",
+    "/iso-downloads",
+    "/iso-downloads/:path*",
+  ],
 };

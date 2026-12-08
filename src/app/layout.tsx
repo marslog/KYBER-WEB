@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Oswald, Inter, IBM_Plex_Mono } from "next/font/google";
 import JsonLd from "@/components/seo/JsonLd";
 import GoogleAnalytics from "@/components/seo/GoogleAnalytics";
+import VisitorTracker from "@/components/analytics/VisitorTracker";
 import AiChatWidget from "@/components/chat/AiChatWidget";
 import ClientProviders from "@/components/ClientProviders";
 import { ROOT_METADATA } from "@/lib/siteSeo";
@@ -45,6 +47,9 @@ export default function RootLayout({
       <body className={`${oswald.variable} ${inter.variable} ${ibmPlexMono.variable} antialiased font-sans`}>
         <ClientProviders>
           <GoogleAnalytics />
+          <Suspense fallback={null}>
+            <VisitorTracker />
+          </Suspense>
           <JsonLd />
           {children}
           <AiChatWidget />

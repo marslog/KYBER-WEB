@@ -367,7 +367,7 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
               </div>
             )}
             {isAdmin && activeMenu === "admin" && (
-              <div className="grid grid-cols-2 gap-4 max-w-xl">
+              <div className="grid grid-cols-3 gap-4 max-w-3xl">
                 {ADMIN_NAV_ITEMS.map((item) => (
                   <Link
                     key={item.href}

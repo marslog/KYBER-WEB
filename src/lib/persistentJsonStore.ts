@@ -9,7 +9,7 @@ export interface StorageStatus {
   mode: StorageBackendMode;
 }
 
-interface KvCredentials {
+export interface KvCredentials {
   url: string;
   token: string;
 }
@@ -24,7 +24,7 @@ interface ChunkManifest {
 
 const memoryFallbackMap = new Map<string, unknown>();
 
-function resolveKvCredentials(): KvCredentials | null {
+export function resolveKvCredentials(): KvCredentials | null {
   const candidates: Array<[string | undefined, string | undefined]> = [
     [process.env.KV_REST_API_URL, process.env.KV_REST_API_TOKEN],
     [process.env.UPSTASH_REDIS_REST_URL, process.env.UPSTASH_REDIS_REST_TOKEN],
