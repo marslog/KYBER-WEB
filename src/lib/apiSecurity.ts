@@ -33,8 +33,16 @@ export function isAllowedOrigin(request: Request): boolean {
   if (ALLOWED_ORIGINS.has(origin)) return true;
 
   try {
-    const { hostname } = new URL(origin);
-    return hostname === "localhost" || hostname === "127.0.0.1";
+    const parsedOrigin = new URL(origin);
+    if (parsedOrigin.hostname === "localhost" || parsedOrigin.hostname === "127.0.0.1") {
+      return true;
+    }
+    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const hostHeader = forwardedHost || request.headers.get("host")?.trim();
+    if (hostHeader && parsedOrigin.host.toLowerCase() === hostHeader.toLowerCase()) {
+      return true;
+    }
+    return false;
   } catch {
     return false;
   }

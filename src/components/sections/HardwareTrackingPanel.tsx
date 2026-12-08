@@ -178,8 +178,10 @@ function getStatusBadge(status: HardwareStatus, daysRemaining: number) {
 
 export default function HardwareTrackingPanel() {
   const [records, setRecords] = useState<HardwareRecord[]>([]);
+  const [storage, setStorage] = useState<{ persistent: boolean; mode: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [message, setMessage] = useState("");
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -204,12 +206,17 @@ export default function HardwareTrackingPanel() {
         credentials: "include",
         cache: "no-store",
       });
-      const data = (await response.json()) as { records?: HardwareRecord[]; error?: string };
+      const data = (await response.json()) as {
+        records?: HardwareRecord[];
+        storage?: { persistent: boolean; mode: string };
+        error?: string;
+      };
       if (!response.ok) {
         setError(data.error || "Unable to load hardware records.");
         return;
       }
       setRecords(data.records || []);
+      if (data.storage) setStorage(data.storage);
     } catch {
       setError("Unable to load hardware records.");
     } finally {
@@ -280,6 +287,7 @@ export default function HardwareTrackingPanel() {
     event.preventDefault();
     setSubmitting(true);
     setError("");
+    setModalError("");
     setMessage("");
 
     try {
@@ -289,18 +297,18 @@ export default function HardwareTrackingPanel() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(createForm),
       });
-      const data = (await response.json()) as { error?: string };
-      if (!response.ok) {
-        setError(data.error || "Unable to log hardware asset.");
+      const data = (await response.json()) as { ok?: boolean; record?: HardwareRecord; error?: string };
+      if (!response.ok || !data.record) {
+        setModalError(data.error || "Unable to log hardware asset.");
         return;
       }
 
       setIsCreateOpen(false);
       setCreateForm(EMPTY_FORM);
-      setMessage("Hardware asset logged successfully.");
+      setMessage(`Hardware asset "${data.record.name}" saved to database.`);
       await loadRecords();
     } catch {
-      setError("Unable to log hardware asset.");
+      setModalError("Unable to log hardware asset.");
     } finally {
       setSubmitting(false);
     }
@@ -322,6 +330,7 @@ export default function HardwareTrackingPanel() {
       notes: record.notes || "",
     });
     setError("");
+    setModalError("");
     setMessage("");
   }
 
@@ -331,26 +340,27 @@ export default function HardwareTrackingPanel() {
 
     setSubmitting(true);
     setError("");
+    setModalError("");
     setMessage("");
 
     try {
-      const response = await fetch(`/api/hardware-tracking/${editingId}`, {
+      const response = await fetch(`/api/hardware-tracking?id=${encodeURIComponent(editingId)}`, {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editForm),
       });
-      const data = (await response.json()) as { error?: string };
-      if (!response.ok) {
-        setError(data.error || "Unable to update hardware asset.");
+      const data = (await response.json()) as { ok?: boolean; record?: HardwareRecord; error?: string };
+      if (!response.ok || !data.record) {
+        setModalError(data.error || "Unable to update hardware asset.");
         return;
       }
 
       setEditingId(null);
-      setMessage("Hardware asset updated successfully.");
+      setMessage(`Hardware asset "${data.record.name}" updated in database.`);
       await loadRecords();
     } catch {
-      setError("Unable to update hardware asset.");
+      setModalError("Unable to update hardware asset.");
     } finally {
       setSubmitting(false);
     }
@@ -361,24 +371,25 @@ export default function HardwareTrackingPanel() {
 
     setSubmitting(true);
     setError("");
+    setModalError("");
     setMessage("");
 
     try {
-      const response = await fetch(`/api/hardware-tracking/${deletingRecord.id}`, {
+      const response = await fetch(`/api/hardware-tracking?id=${encodeURIComponent(deletingRecord.id)}`, {
         method: "DELETE",
         credentials: "include",
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        setError(data.error || "Unable to delete hardware asset.");
+        setModalError(data.error || "Unable to delete hardware asset.");
         return;
       }
 
       setDeletingRecord(null);
-      setMessage("Hardware asset deleted.");
+      setMessage("Hardware asset removed from database.");
       await loadRecords();
     } catch {
-      setError("Unable to delete hardware asset.");
+      setModalError("Unable to delete hardware asset.");
     } finally {
       setSubmitting(false);
     }
@@ -386,6 +397,20 @@ export default function HardwareTrackingPanel() {
 
   return (
     <div className="space-y-8">
+      {storage && !storage.persistent && (
+        <div className="p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs flex items-start gap-2.5">
+          <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="leading-relaxed">
+            <p className="font-semibold">
+              Temporary Serverless Storage (/tmp) — Connect Upstash Redis (KV) to persist hardware inventory permanently
+            </p>
+            <p className="text-amber-800 mt-0.5">
+              Connect Upstash Redis in <strong>Vercel Dashboard → Storage</strong> and redeploy once.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Metric Cards Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <div className="rounded-xl border border-[var(--border)] bg-white p-5 shadow-sm">
@@ -475,18 +500,27 @@ export default function HardwareTrackingPanel() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setCreateForm(EMPTY_FORM);
-            setIsCreateOpen(true);
-            setError("");
-            setMessage("");
-          }}
-          className="kyber-btn-primary flex items-center justify-center gap-2 px-4 py-2 text-sm shrink-0"
-        >
-          <Plus className="w-4 h-4" /> Log Hardware Asset
-        </button>
+        <div className="flex items-center gap-3 shrink-0">
+          {storage?.mode === "upstash-kv" && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+              <Check className="w-3.5 h-3.5" />
+              Cloud KV Synced
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setCreateForm(EMPTY_FORM);
+              setIsCreateOpen(true);
+              setError("");
+              setModalError("");
+              setMessage("");
+            }}
+            className="kyber-btn-primary flex items-center justify-center gap-2 px-4 py-2 text-sm shrink-0"
+          >
+            <Plus className="w-4 h-4" /> Log Hardware Asset
+          </button>
+        </div>
       </div>
 
       {/* Messages */}
@@ -681,6 +715,14 @@ export default function HardwareTrackingPanel() {
             </div>
 
             <form onSubmit={handleCreate} className="space-y-4">
+              {modalError && (
+                <div className="p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs flex items-center justify-between gap-2">
+                  <span>{modalError}</span>
+                  <button type="button" onClick={() => setModalError("")} className="text-rose-500 hover:text-rose-800">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="create-name" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
@@ -774,11 +816,10 @@ export default function HardwareTrackingPanel() {
 
               <div>
                 <label htmlFor="create-specs" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                  Hardware Specifications *
+                  Hardware Specifications (Optional)
                 </label>
                 <textarea
                   id="create-specs"
-                  required
                   rows={3}
                   placeholder="e.g. 64-Core AMD EPYC, 512GB DDR5 RAM, 8x 3.84TB NVMe SSD, Dual 25GbE SFP28 Ports"
                   value={createForm.specifications}
@@ -885,6 +926,14 @@ export default function HardwareTrackingPanel() {
             </div>
 
             <form onSubmit={handleUpdate} className="space-y-4">
+              {modalError && (
+                <div className="p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs flex items-center justify-between gap-2">
+                  <span>{modalError}</span>
+                  <button type="button" onClick={() => setModalError("")} className="text-rose-500 hover:text-rose-800">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="edit-name" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
@@ -973,11 +1022,10 @@ export default function HardwareTrackingPanel() {
 
               <div>
                 <label htmlFor="edit-specs" className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                  Hardware Specifications *
+                  Hardware Specifications (Optional)
                 </label>
                 <textarea
                   id="edit-specs"
-                  required
                   rows={3}
                   value={editForm.specifications}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, specifications: e.target.value }))}
@@ -1177,6 +1225,11 @@ export default function HardwareTrackingPanel() {
             <p className="text-sm text-[var(--text-secondary)]">
               Are you sure you want to delete <span className="font-semibold text-gray-900">{deletingRecord.name}</span> (Serial: <span className="font-mono text-xs">{deletingRecord.serialNumber}</span>)? This action cannot be undone.
             </p>
+            {modalError && (
+              <div className="p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs">
+                {modalError}
+              </div>
+            )}
 
             <div className="flex items-center justify-end gap-3 pt-3">
               <button

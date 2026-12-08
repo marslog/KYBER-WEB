@@ -96,6 +96,11 @@ async function persistStore(store: PortalUserStoreFile): Promise<void> {
 
 async function loadStore(): Promise<PortalUserStoreFile> {
   const store = await readPersistentStore(USER_STORE_SPEC);
+  if (store.users.length === 0) {
+    const seeded = createSeedStore();
+    await persistStore(seeded);
+    return seeded;
+  }
   store.users = store.users.map((user) => ({
     ...user,
     ...readPartnerProfile(user),
@@ -129,10 +134,7 @@ export async function createPortalUser(input: {
 
   if (!username) throw new Error("Username is required.");
   if (!input.password) throw new Error("Password is required.");
-  if (!partner.partnerName) {
-    throw new Error("Partner name is required.");
-  }
-  if (store.users.some((user) => user.username === username)) {
+  if (store.users.some((user) => user.username.toLowerCase() === username.toLowerCase())) {
     throw new Error("Username already exists.");
   }
 
@@ -176,8 +178,11 @@ export async function updatePortalUser(
   });
 
   if (!nextUsername) throw new Error("Username is required.");
-  if (!nextPartner.partnerName) throw new Error("Partner name is required.");
-  if (store.users.some((user) => user.id !== id && user.username === nextUsername)) {
+  if (
+    store.users.some(
+      (user) => user.id !== id && user.username.toLowerCase() === nextUsername.toLowerCase(),
+    )
+  ) {
     throw new Error("Username already exists.");
   }
 
