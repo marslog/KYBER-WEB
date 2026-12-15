@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronDown, Menu, X, Search, ArrowRight, Globe } from "lucide-react";
+import { ChevronDown, Menu, X, Search, ArrowRight, Globe, ExternalLink } from "lucide-react";
 import { NAV_STRUCTURE } from "@/data/platformData";
 import PortalLoginMenu from "@/components/layout/PortalLoginMenu";
 import { usePortalAuth } from "@/hooks/usePortalAuth";
@@ -367,18 +367,35 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
               </div>
             )}
             {isAdmin && activeMenu === "admin" && (
-              <div className="grid grid-cols-3 gap-4 max-w-3xl">
-                {ADMIN_NAV_ITEMS.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setActiveMenu(null)}
-                    className="p-4 rounded-lg border border-[var(--border)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] transition-colors"
-                  >
-                    <div className="text-sm font-medium">{item.label}</div>
-                    <div className="text-xs text-[var(--text-muted)] mt-1">{item.description}</div>
-                  </Link>
-                ))}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl">
+                {ADMIN_NAV_ITEMS.map((item) =>
+                  item.external ? (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setActiveMenu(null)}
+                      className="p-4 rounded-lg border border-[var(--border)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] transition-colors"
+                    >
+                      <div className="text-sm font-medium inline-flex items-center gap-1.5">
+                        <span>{item.label}</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                      </div>
+                      <div className="text-xs text-[var(--text-muted)] mt-1">{item.description}</div>
+                    </a>
+                  ) : (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setActiveMenu(null)}
+                      className="p-4 rounded-lg border border-[var(--border)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] transition-colors"
+                    >
+                      <div className="text-sm font-medium">{item.label}</div>
+                      <div className="text-xs text-[var(--text-muted)] mt-1">{item.description}</div>
+                    </Link>
+                  ),
+                )}
               </div>
             )}
             {activeMenu === "company" && (
@@ -459,16 +476,30 @@ function NavbarContent({ overDarkHero = false }: NavbarProps) {
               <p className={`text-xs font-semibold uppercase tracking-wider ${darkNav ? "text-white/60" : "text-[var(--text-muted)]"}`}>
                 {ADMIN_NAV.label}
               </p>
-              {ADMIN_NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`block text-sm font-medium ${darkNav ? "text-white" : "text-[var(--brand)]"}`}
-                >
-                  {item.label}
-                </Link>
-              ))}
+              {ADMIN_NAV_ITEMS.map((item) =>
+                item.external ? (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center gap-1.5 text-sm font-medium ${darkNav ? "text-white" : "text-[var(--brand)]"}`}
+                  >
+                    <span>{item.label}</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={`block text-sm font-medium ${darkNav ? "text-white" : "text-[var(--brand)]"}`}
+                  >
+                    {item.label}
+                  </Link>
+                ),
+              )}
             </div>
           )}
           <button

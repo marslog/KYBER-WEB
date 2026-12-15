@@ -27,6 +27,13 @@ export const VISITOR_ANALYTICS_NAV = {
   description: "View 1D, 7D, and 30D unique website visitors, page views, and top pages",
 } as const;
 
+export const LICENSE_GENERATOR_NAV = {
+  label: "Generate License",
+  href: "https://license.kyber-it.com/login",
+  description: "Open KYBER License Portal to generate and issue product licenses",
+  external: true,
+} as const;
+
 export const REGISTER_NAV = {
   label: "Register",
   href: "/register",
@@ -51,7 +58,14 @@ export const ADMIN_NAV = {
   description: "Administrator tools & management",
 } as const;
 
-export const ADMIN_NAV_ITEMS = [
+export interface AdminNavItem {
+  label: string;
+  href: string;
+  description: string;
+  external?: boolean;
+}
+
+export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   {
     label: VISITOR_ANALYTICS_NAV.label,
     href: VISITOR_ANALYTICS_NAV.href,
@@ -67,7 +81,13 @@ export const ADMIN_NAV_ITEMS = [
     href: HARDWARE_TRACKING_NAV.href,
     description: HARDWARE_TRACKING_NAV.description,
   },
-] as const;
+  {
+    label: LICENSE_GENERATOR_NAV.label,
+    href: LICENSE_GENERATOR_NAV.href,
+    description: LICENSE_GENERATOR_NAV.description,
+    external: LICENSE_GENERATOR_NAV.external,
+  },
+];
 
 export const REGISTER_NAV_ITEMS = [
   {
