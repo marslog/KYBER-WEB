@@ -13,7 +13,11 @@ import {
   Trash2,
   Users as User,
 } from "lucide-react";
-import type { KbPost } from "@/lib/kbStore";
+import {
+  getKbProductMeta,
+  inferKbProduct,
+  type KbPost,
+} from "@/lib/kbProducts";
 import KbMarkdownRenderer, {
   extractKbHeadings,
   getKbReadTime,
@@ -53,6 +57,8 @@ export default function KbArticleFullPage({
   const [deleting, setDeleting] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
+  const productId = inferKbProduct(post);
+  const productMeta = getKbProductMeta(productId);
   const headings = useMemo(() => extractKbHeadings(post.content), [post.content]);
   const readTime = useMemo(() => getKbReadTime(post.content), [post.content]);
 
@@ -74,7 +80,7 @@ export default function KbArticleFullPage({
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || "Unable to delete guide.");
       }
-      router.push("/resources/kb");
+      router.push(`/resources/kb?product=${encodeURIComponent(productId)}`);
       router.refresh();
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to delete guide.");
@@ -89,13 +95,22 @@ export default function KbArticleFullPage({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Breadcrumb & Back link */}
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6 print:hidden">
-            <Link
-              href="/resources/kb"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[#ff5c00] transition-colors"
-            >
-              <ArrowLeftIcon className="w-3.5 h-3.5" />
-              <span>Back to Knowledge Base</span>
-            </Link>
+            <div className="flex items-center gap-2 text-xs font-semibold">
+              <Link
+                href={`/resources/kb?product=${encodeURIComponent(productId)}`}
+                className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[#ff5c00] transition-colors"
+              >
+                <ArrowLeftIcon className="w-3.5 h-3.5" />
+                <span>Back to {productMeta.name} Guides</span>
+              </Link>
+              <span className="text-[var(--border-strong)]">/</span>
+              <Link
+                href="/resources/kb"
+                className="text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+              >
+                All Products
+              </Link>
+            </div>
 
             <div className="flex items-center gap-2 flex-wrap">
               <button
@@ -148,8 +163,14 @@ export default function KbArticleFullPage({
             </div>
           </div>
 
-          {/* Category + Read time */}
+          {/* Product + Category + Read time */}
           <div className="flex flex-wrap items-center gap-2.5 mb-4">
+            <Link
+              href={`/resources/kb?product=${encodeURIComponent(productId)}`}
+              className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#0a0a0a] text-white hover:bg-[#ff5c00] transition-colors font-mono"
+            >
+              {productMeta.name}
+            </Link>
             <span className="text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border)] text-[#ff5c00] font-mono">
               {post.category}
             </span>

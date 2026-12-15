@@ -6,26 +6,27 @@ import {
   type PersistentStoreSpec,
 } from "@/lib/persistentJsonStore";
 
-export interface KbPost {
-  id: string;
-  title: string;
-  slug: string;
-  category: string;
-  tags: string[];
-  summary: string;
-  content: string;
-  author: string;
-  createdAt: string;
-  updatedAt: string;
-}
+import {
+  KB_PRODUCTS,
+  getKbProductMeta,
+  inferKbProduct,
+  isValidKbProductId,
+  type KbPost,
+  type KbPostInput,
+  type KbProductId,
+  type KbProductMeta,
+} from "@/lib/kbProducts";
 
-export interface KbPostInput {
-  title: string;
-  category: string;
-  tags?: string[];
-  summary: string;
-  content: string;
-}
+export {
+  KB_PRODUCTS,
+  getKbProductMeta,
+  inferKbProduct,
+  isValidKbProductId,
+  type KbPost,
+  type KbPostInput,
+  type KbProductId,
+  type KbProductMeta,
+};
 
 interface KbStoreFile {
   version: 1;
@@ -76,6 +77,10 @@ export async function loadKbStore(): Promise<KbStoreFile> {
     store.items = store.items.filter((item) => !REMOVED_LEGACY_POST_IDS.has(item.id));
     await persistStore(store);
   }
+  store.items = store.items.map((item) => ({
+    ...item,
+    product: inferKbProduct(item),
+  }));
   return store;
 }
 
@@ -111,8 +116,13 @@ export async function createKbPost(
     .replace(/\s+/g, " ")
     .trim();
 
+  const resolvedProduct = isValidKbProductId(input.product)
+    ? input.product
+    : inferKbProduct(input);
+
   const post: KbPost = {
     id,
+    product: resolvedProduct,
     title: input.title.trim(),
     slug,
     category: input.category.trim() || "General",
@@ -145,6 +155,7 @@ export async function updateKbPost(
 
   const updated: KbPost = {
     ...existing,
+    ...(isValidKbProductId(input.product) && { product: input.product }),
     ...(input.title !== undefined && {
       title: input.title.trim(),
       slug: `${slugify(input.title)}-${existing.id.slice(3)}`,

@@ -5,6 +5,7 @@ import { isPortalAdmin } from "@/lib/portalSession";
 import {
   createKbPost,
   deleteKbPost,
+  isValidKbProductId,
   listKbPosts,
   updateKbPost,
   type KbPostInput,
@@ -79,6 +80,7 @@ export async function POST(request: Request) {
   try {
     const post = await createKbPost(
       {
+        product: isValidKbProductId(raw.product) ? raw.product : undefined,
         title: raw.title.trim(),
         category: (typeof raw.category === "string" ? raw.category.trim() : "") || "General",
         tags: Array.isArray(raw.tags) ? raw.tags : [],

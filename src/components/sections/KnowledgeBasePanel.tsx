@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Search,
@@ -10,6 +11,7 @@ import {
   Calendar,
   Users as User,
   Clock,
+  ArrowRight,
   ExternalLink,
   Check,
   X,
@@ -20,7 +22,15 @@ import {
   FileText,
   UploadCloud,
 } from "lucide-react";
-import type { KbPost, KbPostInput } from "@/lib/kbStore";
+import {
+  KB_PRODUCTS,
+  getKbProductMeta,
+  inferKbProduct,
+  isValidKbProductId,
+  type KbPost,
+  type KbPostInput,
+  type KbProductId,
+} from "@/lib/kbProducts";
 import KbMarkdownRenderer, {
   combineContentAndImageRefs,
   countPostImages,
@@ -70,6 +80,15 @@ function LinkChainIcon(props: React.SVGProps<SVGSVGElement>) {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
       <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
       <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  );
+}
+
+function ArrowLeftIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="m12 19-7-7 7-7" />
+      <path d="M19 12H5" />
     </svg>
   );
 }
@@ -129,6 +148,7 @@ const CATEGORIES = [
   "Best Practices",
   "Security & Compliance",
   "Troubleshooting",
+  "Performance Tuning",
   "General",
 ] as const;
 
@@ -140,6 +160,9 @@ export default function KnowledgeBasePanel({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [recentSavedPost, setRecentSavedPost] = useState<KbPost | null>(null);
+
+  // Level 1 (null = Product Hub) vs Level 2 (selected KbProductId)
+  const [selectedProduct, setSelectedProduct] = useState<KbProductId | null>(null);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -154,6 +177,38 @@ export default function KnowledgeBasePanel({
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
+  // Sync ?product= query parameter from URL on initial mount & browser back/forward
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const applyUrlProduct = () => {
+      const params = new URLSearchParams(window.location.search);
+      const rawProd = params.get("product");
+      if (isValidKbProductId(rawProd)) {
+        setSelectedProduct(rawProd);
+      } else {
+        setSelectedProduct(null);
+      }
+    };
+    applyUrlProduct();
+    window.addEventListener("popstate", applyUrlProduct);
+    return () => window.removeEventListener("popstate", applyUrlProduct);
+  }, []);
+
+  const selectProductView = (prod: KbProductId | null) => {
+    setSelectedProduct(prod);
+    setSelectedCategory("All");
+    setSearch("");
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (prod) {
+        url.searchParams.set("product", prod);
+      } else {
+        url.searchParams.delete("product");
+      }
+      window.history.pushState({}, "", url.toString());
+    }
+  };
+
   const fetchPosts = async () => {
     try {
       setLoading(true);
@@ -163,7 +218,11 @@ export default function KnowledgeBasePanel({
         throw new Error(`Failed to load knowledge base posts (${res.status})`);
       }
       const data = await res.json();
-      setPosts(data.posts || []);
+      const normalized: KbPost[] = (data.posts || []).map((p: KbPost) => ({
+        ...p,
+        product: inferKbProduct(p),
+      }));
+      setPosts(normalized);
       if (data.storage) setStorage(data.storage);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error loading posts");
@@ -176,26 +235,56 @@ export default function KnowledgeBasePanel({
     void fetchPosts();
   }, []);
 
+  // Group counts & latest article per product for Level 1 Hub cards
+  const productStats = useMemo(() => {
+    const map: Record<
+      KbProductId,
+      { count: number; categories: Record<string, number>; latest: KbPost | null }
+    > = {
+      "kyber-hci": { count: 0, categories: {}, latest: null },
+      marsloq: { count: 0, categories: {}, latest: null },
+      "krg-security": { count: 0, categories: {}, latest: null },
+      general: { count: 0, categories: {}, latest: null },
+    };
+
+    for (const p of posts) {
+      const pid = inferKbProduct(p);
+      const entry = map[pid];
+      entry.count += 1;
+      entry.categories[p.category] = (entry.categories[p.category] || 0) + 1;
+      if (!entry.latest) {
+        entry.latest = p;
+      }
+    }
+    return map;
+  }, [posts]);
+
   const filteredPosts = useMemo(() => {
     return posts.filter((p) => {
+      const pid = inferKbProduct(p);
+      const matchProd = selectedProduct === null || pid === selectedProduct;
+      if (!matchProd) return false;
+
       const matchCat =
         selectedCategory === "All" ||
         p.category.toLowerCase() === selectedCategory.toLowerCase();
+      if (!matchCat) return false;
 
       const q = search.trim().toLowerCase();
-      if (!q) return matchCat;
+      if (!q) return true;
 
+      const prodMeta = getKbProductMeta(pid);
       const searchableContent = stripImageDefinitions(p.content).toLowerCase();
-      const matchSearch =
+      return (
         p.title.toLowerCase().includes(q) ||
         p.summary.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
+        prodMeta.name.toLowerCase().includes(q) ||
         p.tags.some((t) => t.toLowerCase().includes(q)) ||
-        searchableContent.includes(q);
-
-      return matchCat && matchSearch;
+        searchableContent.includes(q)
+      );
     });
-  }, [posts, selectedCategory, search]);
+  }, [posts, selectedProduct, selectedCategory, search]);
 
   const confirmDelete = async () => {
     if (!deletingId || !isAdmin) return;
@@ -220,6 +309,155 @@ export default function KnowledgeBasePanel({
     }
   };
 
+  const activeProductMeta = selectedProduct ? getKbProductMeta(selectedProduct) : null;
+  const isSearchingFromHub = selectedProduct === null && search.trim().length > 0;
+
+  const renderPostCards = (list: KbPost[], showProductBadge: boolean) => (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {list.map((post) => {
+        const isInstallGuide =
+          post.category.toLowerCase().includes("install") ||
+          post.category.toLowerCase().includes("setup");
+        const imgCount = countPostImages(post.content);
+        const articleHref = `/resources/kb/${encodeURIComponent(post.id)}`;
+        const prodMeta = getKbProductMeta(post.product);
+
+        return (
+          <div
+            key={post.id}
+            className="group relative flex flex-col justify-between p-5 rounded-xl border border-[var(--border)] bg-white hover:border-[#0a0a0a] hover:shadow-md transition-all duration-200"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {showProductBadge && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#0a0a0a] text-white font-mono">
+                      {prodMeta.name}
+                    </span>
+                  )}
+                  <span
+                    className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-md ${
+                      isInstallGuide
+                        ? "bg-blue-50 text-blue-700 border border-blue-200"
+                        : post.category === "Security & Compliance"
+                          ? "bg-purple-50 text-purple-700 border border-purple-200"
+                          : post.category === "Troubleshooting"
+                            ? "bg-amber-50 text-amber-700 border border-amber-200"
+                            : "bg-slate-100 text-slate-700 border border-slate-200"
+                    }`}
+                  >
+                    {post.category}
+                  </span>
+                  {imgCount > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <ImageFrameIcon className="w-2.5 h-2.5" />
+                      {imgCount}
+                    </span>
+                  )}
+                </div>
+                <span className="flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
+                  <Clock className="w-3 h-3" />
+                  {getKbReadTime(post.content)}
+                </span>
+              </div>
+
+              <h3 className="text-base font-semibold text-[var(--text)] leading-snug mb-2">
+                <Link
+                  href={articleHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group-hover:text-[#ff5c00] transition-colors line-clamp-2 inline-flex items-start gap-1.5"
+                >
+                  <span>{post.title}</span>
+                </Link>
+              </h3>
+
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-3 mb-4">
+                {post.summary}
+              </p>
+
+              {post.tags && post.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-4">
+                  {post.tags.slice(0, 4).map((t) => (
+                    <span
+                      key={t}
+                      className="inline-flex items-center gap-1 text-[10px] text-[var(--text-secondary)] bg-[var(--bg-subtle)] px-2 py-0.5 rounded border border-[var(--border)] font-mono"
+                    >
+                      <Tag className="w-2.5 h-2.5 text-[var(--text-muted)]" />
+                      {t}
+                    </span>
+                  ))}
+                  {post.tags.length > 4 && (
+                    <span className="text-[10px] text-[var(--text-muted)] self-center">
+                      +{post.tags.length - 4} more
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2 mt-auto">
+              <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+                <span className="inline-flex items-center gap-1">
+                  <User className="w-3 h-3" />
+                  {post.author}
+                </span>
+                <span>•</span>
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="w-3 h-3" />
+                  {new Date(post.createdAt).toLocaleDateString("en-GB", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {isAdmin && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPost(post);
+                        setIsCreating(false);
+                      }}
+                      className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
+                      title="Edit guide"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeletingId(post.id);
+                        setDeleteConfirmOpen(true);
+                      }}
+                      className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                      title="Delete guide"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+
+                <Link
+                  href={articleHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text)] hover:text-[#ff5c00] transition-colors ml-1"
+                >
+                  <span>Read guide</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       {isAdmin && storage && !storage.persistent && (
@@ -241,7 +479,8 @@ export default function KnowledgeBasePanel({
           <div className="flex items-center gap-2">
             <Check className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>
-              Saved guide <strong>&ldquo;{recentSavedPost.title}&rdquo;</strong> to database.
+              Saved <strong>{getKbProductMeta(recentSavedPost.product).name}</strong> guide{" "}
+              <strong>&ldquo;{recentSavedPost.title}&rdquo;</strong> to database.
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -299,9 +538,7 @@ export default function KnowledgeBasePanel({
               )}
             </div>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              {isAdmin
-                ? "Click any guide to open its full-page documentation view in a new tab, or create and edit guides below."
-                : "Click any guide to open the full-page installation steps, screenshots, and commands in a new tab."}
+              Select a product below to browse installation guides, best practices, and troubleshooting articles.
             </p>
           </div>
         </div>
@@ -316,60 +553,17 @@ export default function KnowledgeBasePanel({
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0a0a0a] text-white text-sm font-medium shadow-sm hover:bg-[#ff5c00] transition-colors shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Create New Post</span>
+            <span>
+              {activeProductMeta ? `New ${activeProductMeta.name} Guide` : "Create New Post"}
+            </span>
           </button>
         )}
       </div>
 
-      {/* ── Search & Filter Controls ── */}
-      <div className="p-4 rounded-xl border border-[var(--border)] bg-white shadow-sm space-y-3">
-        <div className="relative">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search guides by title, keywords, configuration commands, or tags…"
-            className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)] transition"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text)]"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 scrollbar-none text-xs">
-          <Filter className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 mr-1" />
-          {CATEGORIES.map((cat) => {
-            const active = selectedCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[#0a0a0a] text-white shadow-sm"
-                    : "bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--border)] hover:text-[var(--text)]"
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── Content Grid / List ── */}
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 text-[var(--text-muted)]">
           <Loader2 className="w-8 h-8 animate-spin text-[var(--brand)] mb-3" />
-          <p className="text-sm font-medium">Loading Knowledge Base articles…</p>
+          <p className="text-sm font-medium">Loading Knowledge Base…</p>
         </div>
       ) : error ? (
         <div className="p-6 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-center">
@@ -383,171 +577,381 @@ export default function KnowledgeBasePanel({
             Retry Loading
           </button>
         </div>
-      ) : filteredPosts.length === 0 ? (
-        <div className="text-center py-16 px-4 rounded-xl border border-dashed border-[var(--border)] bg-white">
-          <BookOpen className="w-10 h-10 mx-auto text-[var(--text-muted)] mb-3 opacity-60" />
-          <h3 className="text-base font-semibold text-[var(--text)]">No guides found</h3>
-          <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-sm mx-auto">
-            {search
-              ? `No articles matched your search query "${search}". Try different keywords.`
-              : "No articles are available in this category yet."}
-          </p>
-          {isAdmin && !search && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingPost(null);
-                setIsCreating(true);
-              }}
-              className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0a0a0a] text-white text-xs font-medium hover:bg-[#ff5c00] transition cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Create First Guide</span>
-            </button>
+      ) : selectedProduct === null ? (
+        /* ══════════════════════════════════════════════════════════════════
+           LEVEL 1: PRODUCT SELECTION HUB (KYBER HCI · MARSLOQ · KRG · GEN)
+           ══════════════════════════════════════════════════════════════════ */
+        <div className="space-y-6">
+          {/* Global Search Bar */}
+          <div className="p-4 rounded-xl border border-[var(--border)] bg-white shadow-sm">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search across all products (KYBER HCI, MARSLOQ, commands, or tags)…"
+                className="w-full pl-10 pr-9 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)] transition"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {isSearchingFromHub ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+                  Search Results Across All Products ({filteredPosts.length})
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="text-xs font-medium text-[#ff5c00] hover:underline cursor-pointer"
+                >
+                  Clear search &amp; return to Product Hub
+                </button>
+              </div>
+              {filteredPosts.length === 0 ? (
+                <div className="text-center py-14 px-4 rounded-xl border border-dashed border-[var(--border)] bg-white">
+                  <p className="text-sm font-medium text-[var(--text)]">
+                    No guides matched &ldquo;{search}&rdquo;
+                  </p>
+                </div>
+              ) : (
+                renderPostCards(filteredPosts, true)
+              )}
+            </div>
+          ) : (
+            <>
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] font-mono">
+                    Select Product Documentation
+                  </p>
+                  <span className="text-xs text-[var(--text-muted)] font-mono">
+                    {posts.length} total guide{posts.length !== 1 ? "s" : ""}
+                  </span>
+                </div>
+
+                {/* Flagship Products: KYBER HCI & MARSLOQ */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {KB_PRODUCTS.filter((p) => p.featured).map((prod) => {
+                    const stat = productStats[prod.id];
+                    const catEntries = Object.entries(stat.categories).slice(0, 3);
+
+                    return (
+                      <div
+                        key={prod.id}
+                        onClick={() => selectProductView(prod.id)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            selectProductView(prod.id);
+                          }
+                        }}
+                        className="group relative flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-white p-6 sm:p-7 shadow-sm hover:border-[#0a0a0a] hover:shadow-[0_14px_32px_rgba(10,10,10,0.08)] transition-all duration-200 cursor-pointer"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-4 mb-5">
+                            <div className="flex items-center gap-3.5">
+                              {prod.logo ? (
+                                <Image
+                                  src={prod.logo}
+                                  alt={prod.name}
+                                  width={112}
+                                  height={64}
+                                  unoptimized
+                                  className="h-12 w-auto object-contain"
+                                />
+                              ) : (
+                                <span className="px-3 py-1.5 rounded-lg bg-[#0a0a0a] text-white font-mono text-xs font-bold">
+                                  {prod.code}
+                                </span>
+                              )}
+                            </div>
+
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border)] font-mono text-xs font-semibold text-[var(--text)]">
+                              {stat.count} {stat.count === 1 ? "Guide" : "Guides"}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2 mb-1.5">
+                            <h2 className="text-2xl font-bold tracking-tight text-[var(--text)] group-hover:text-[#ff5c00] transition-colors">
+                              {prod.name}
+                            </h2>
+                            <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border)] text-[var(--text-muted)]">
+                              {prod.code}
+                            </span>
+                          </div>
+
+                          <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed mb-4">
+                            {prod.tagline}
+                          </p>
+
+                          {/* Module Pills */}
+                          <div className="flex flex-wrap gap-1.5 mb-5">
+                            {prod.modules.map((mod) => (
+                              <span
+                                key={mod}
+                                className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border)]"
+                              >
+                                {mod}
+                              </span>
+                            ))}
+                          </div>
+
+                          {/* Category breakdown or Latest Guide snippet */}
+                          {stat.latest ? (
+                            <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border)] text-xs mb-5">
+                              <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                                <span>Latest Guide</span>
+                                <span>{stat.latest.category}</span>
+                              </div>
+                              <p className="font-semibold text-[var(--text)] truncate">
+                                {stat.latest.title}
+                              </p>
+                            </div>
+                          ) : catEntries.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5 mb-5">
+                              {catEntries.map(([cat, c]) => (
+                                <span
+                                  key={cat}
+                                  className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200"
+                                >
+                                  {cat}: {c}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="p-3 rounded-xl border border-dashed border-[var(--border)] text-xs text-[var(--text-muted)] mb-5">
+                              No guides published under {prod.name} yet.
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="pt-4 border-t border-[var(--border)] flex items-center justify-between text-xs font-semibold text-[var(--text)] group-hover:text-[#ff5c00] transition-colors">
+                          <span>Explore {prod.name} Knowledge Base</span>
+                          <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Secondary Product Groups: KRG & Security + General & Hardware */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                  {KB_PRODUCTS.filter((p) => !p.featured).map((prod) => {
+                    const stat = productStats[prod.id];
+                    return (
+                      <div
+                        key={prod.id}
+                        onClick={() => selectProductView(prod.id)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            selectProductView(prod.id);
+                          }
+                        }}
+                        className="group flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-white p-5 hover:border-[#0a0a0a] hover:shadow-md transition-all cursor-pointer"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-3 mb-2">
+                            <div className="flex items-center gap-2.5">
+                              <span className="font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0a0a0a] text-white">
+                                {prod.code}
+                              </span>
+                              <h3 className="text-lg font-bold text-[var(--text)] group-hover:text-[#ff5c00] transition-colors">
+                                {prod.name}
+                              </h3>
+                            </div>
+                            <span className="font-mono text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border)] text-[var(--text)]">
+                              {stat.count} {stat.count === 1 ? "Guide" : "Guides"}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-3">
+                            {prod.tagline}
+                          </p>
+                        </div>
+
+                        <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs font-semibold text-[var(--text)] group-hover:text-[#ff5c00] transition-colors">
+                          <span>Open {prod.name} Guides</span>
+                          <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredPosts.map((post) => {
-            const isInstallGuide =
-              post.category.toLowerCase().includes("install") ||
-              post.category.toLowerCase().includes("setup");
-            const imgCount = countPostImages(post.content);
-            const articleHref = `/resources/kb/${encodeURIComponent(post.id)}`;
+        /* ══════════════════════════════════════════════════════════════════
+           LEVEL 2: INSIDE SELECTED PRODUCT (Articles & Category Filtering)
+           ══════════════════════════════════════════════════════════════════ */
+        <div className="space-y-5">
+          {/* Breadcrumb + Quick Product Switcher */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => selectProductView(null)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-white hover:border-[#0a0a0a] text-xs font-semibold text-[var(--text)] transition cursor-pointer"
+            >
+              <ArrowLeftIcon className="w-3.5 h-3.5" />
+              <span>All Products</span>
+            </button>
 
-            return (
-              <div
-                key={post.id}
-                className="group relative flex flex-col justify-between p-5 rounded-xl border border-[var(--border)] bg-white hover:border-[var(--border-strong)] hover:shadow-md transition-all duration-200"
-              >
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {KB_PRODUCTS.map((prod) => {
+                const active = selectedProduct === prod.id;
+                return (
+                  <button
+                    key={prod.id}
+                    type="button"
+                    onClick={() => selectProductView(prod.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                      active
+                        ? "bg-[#0a0a0a] text-white"
+                        : "bg-white border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    <span>{prod.name}</span>
+                    <span
+                      className={`font-mono text-[10px] px-1.5 py-0.2 rounded-full ${
+                        active ? "bg-white/20 text-white" : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
+                      }`}
+                    >
+                      {productStats[prod.id].count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Active Product Banner */}
+          {activeProductMeta && (
+            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+              <div className="flex items-center gap-4">
+                {activeProductMeta.logo ? (
+                  <Image
+                    src={activeProductMeta.logo}
+                    alt={activeProductMeta.name}
+                    width={96}
+                    height={56}
+                    unoptimized
+                    className="h-11 w-auto object-contain shrink-0"
+                  />
+                ) : (
+                  <span className="px-3 py-2 rounded-xl bg-[#0a0a0a] text-white font-mono text-xs font-bold shrink-0">
+                    {activeProductMeta.code}
+                  </span>
+                )}
                 <div>
-                  {/* Category & Read Time */}
-                  <div className="flex items-center justify-between gap-2 mb-2.5">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-md ${
-                          isInstallGuide
-                            ? "bg-blue-50 text-blue-700 border border-blue-200"
-                            : post.category === "Security & Compliance"
-                              ? "bg-purple-50 text-purple-700 border border-purple-200"
-                              : post.category === "Troubleshooting"
-                                ? "bg-amber-50 text-amber-700 border border-amber-200"
-                                : "bg-slate-100 text-slate-700 border border-slate-200"
-                        }`}
-                      >
-                        {post.category}
-                      </span>
-                      {imgCount > 0 && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <ImageFrameIcon className="w-2.5 h-2.5" />
-                          {imgCount}
-                        </span>
-                      )}
-                    </div>
-                    <span className="flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
-                      <Clock className="w-3 h-3" />
-                      {getKbReadTime(post.content)}
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xl sm:text-2xl font-bold text-[var(--text)]">
+                      {activeProductMeta.name}
+                    </h2>
+                    <span className="font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border)] text-[var(--text-secondary)]">
+                      {productStats[activeProductMeta.id].count}{" "}
+                      {productStats[activeProductMeta.id].count === 1 ? "Guide" : "Guides"}
                     </span>
                   </div>
-
-                  {/* Title opens full-page guide in a new tab */}
-                  <h3 className="text-base font-semibold text-[var(--text)] leading-snug mb-2">
-                    <Link
-                      href={articleHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group-hover:text-[#ff5c00] transition-colors line-clamp-2 inline-flex items-start gap-1.5"
-                    >
-                      <span>{post.title}</span>
-                    </Link>
-                  </h3>
-
-                  {/* Summary */}
-                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-3 mb-4">
-                    {post.summary}
+                  <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
+                    {activeProductMeta.tagline}
                   </p>
-
-                  {/* Tags */}
-                  {post.tags && post.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mb-4">
-                      {post.tags.slice(0, 4).map((t) => (
-                        <span
-                          key={t}
-                          className="inline-flex items-center gap-1 text-[10px] text-[var(--text-secondary)] bg-[var(--bg-subtle)] px-2 py-0.5 rounded border border-[var(--border)] font-mono"
-                        >
-                          <Tag className="w-2.5 h-2.5 text-[var(--text-muted)]" />
-                          {t}
-                        </span>
-                      ))}
-                      {post.tags.length > 4 && (
-                        <span className="text-[10px] text-[var(--text-muted)] self-center">
-                          +{post.tags.length - 4} more
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Footer with meta & actions */}
-                <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2 mt-auto">
-                  <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
-                    <span className="inline-flex items-center gap-1">
-                      <User className="w-3 h-3" />
-                      {post.author}
-                    </span>
-                    <span>•</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="w-3 h-3" />
-                      {new Date(post.createdAt).toLocaleDateString("en-GB", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    {isAdmin && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingPost(post);
-                            setIsCreating(false);
-                          }}
-                          className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
-                          title="Edit guide"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDeletingId(post.id);
-                            setDeleteConfirmOpen(true);
-                          }}
-                          className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                          title="Delete guide"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </>
-                    )}
-
-                    <Link
-                      href={articleHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text)] hover:text-[#ff5c00] transition-colors ml-1"
-                    >
-                      <span>Read guide</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
                 </div>
               </div>
-            );
-          })}
+            </div>
+          )}
+
+          {/* Product-Scoped Search & Category Pills */}
+          <div className="p-4 rounded-xl border border-[var(--border)] bg-white shadow-sm space-y-3">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={`Search within ${activeProductMeta?.name ?? "this product"} guides…`}
+                className="w-full pl-10 pr-9 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)] transition"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 scrollbar-none text-xs">
+              <Filter className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 mr-1" />
+              {CATEGORIES.map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[#0a0a0a] text-white shadow-sm"
+                        : "bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--border)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Product Articles List */}
+          {filteredPosts.length === 0 ? (
+            <div className="text-center py-16 px-4 rounded-xl border border-dashed border-[var(--border)] bg-white">
+              <BookOpen className="w-10 h-10 mx-auto text-[var(--text-muted)] mb-3 opacity-60" />
+              <h3 className="text-base font-semibold text-[var(--text)]">
+                No {activeProductMeta?.name} guides found
+              </h3>
+              <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-sm mx-auto">
+                {search
+                  ? `No guides in ${activeProductMeta?.name} matched "${search}".`
+                  : `There are no guides published under ${activeProductMeta?.name}${
+                      selectedCategory !== "All" ? ` (${selectedCategory})` : ""
+                    } yet.`}
+              </p>
+              {isAdmin && !search && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingPost(null);
+                    setIsCreating(true);
+                  }}
+                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0a0a0a] text-white text-xs font-medium hover:bg-[#ff5c00] transition cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Create First {activeProductMeta?.name} Guide</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            renderPostCards(filteredPosts, false)
+          )}
         </div>
       )}
 
@@ -555,23 +959,29 @@ export default function KnowledgeBasePanel({
       {isAdmin && (isCreating || editingPost) && (
         <PostEditorModal
           post={editingPost}
+          defaultProduct={selectedProduct ?? "kyber-hci"}
           onClose={() => {
             setIsCreating(false);
             setEditingPost(null);
           }}
           onSaved={(saved) => {
+            const normalizedSaved: KbPost = {
+              ...saved,
+              product: inferKbProduct(saved),
+            };
             setPosts((prev) => {
-              const idx = prev.findIndex((p) => p.id === saved.id);
+              const idx = prev.findIndex((p) => p.id === normalizedSaved.id);
               if (idx >= 0) {
                 const next = [...prev];
-                next[idx] = saved;
+                next[idx] = normalizedSaved;
                 return next;
               }
-              return [saved, ...prev];
+              return [normalizedSaved, ...prev];
             });
             setIsCreating(false);
             setEditingPost(null);
-            setRecentSavedPost(saved);
+            setRecentSavedPost(normalizedSaved);
+            selectProductView(normalizedSaved.product);
           }}
         />
       )}
@@ -624,10 +1034,12 @@ export default function KnowledgeBasePanel({
 /* ── Admin Post Editor Modal (exported for reuse on Full-Page Guide tab) ── */
 export function PostEditorModal({
   post,
+  defaultProduct = "kyber-hci",
   onClose,
   onSaved,
 }: {
   post: KbPost | null;
+  defaultProduct?: KbProductId;
   onClose: () => void;
   onSaved: (saved: KbPost) => void;
 }) {
@@ -638,6 +1050,7 @@ export function PostEditorModal({
   );
 
   const [form, setForm] = useState<KbPostInput>({
+    product: post ? inferKbProduct(post) : defaultProduct,
     title: post?.title || "",
     category: post?.category || "Installation Guide",
     tags: post?.tags || [],
@@ -805,6 +1218,7 @@ export function PostEditorModal({
 
       const payload = {
         ...form,
+        product: form.product || defaultProduct,
         content: fullContent,
         tags: parsedTags,
       };
@@ -875,7 +1289,26 @@ export function PostEditorModal({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text)] mb-1">
+                Product <span className="text-rose-500">*</span>
+              </label>
+              <select
+                value={form.product || "kyber-hci"}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, product: e.target.value as KbProductId }))
+                }
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[var(--border)] bg-white text-sm font-semibold text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)] transition"
+              >
+                {KB_PRODUCTS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div>
               <label className="block text-xs font-semibold text-[var(--text)] mb-1">
                 Category
@@ -902,7 +1335,7 @@ export function PostEditorModal({
                 type="text"
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
-                placeholder="e.g. HCI, Baremetal, UEFI, ISO, Cluster"
+                placeholder="e.g. HCI, Baremetal, UEFI"
                 className="w-full px-3.5 py-2.5 rounded-lg border border-[var(--border)] bg-white text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/30 focus:border-[var(--brand)] transition"
               />
             </div>
