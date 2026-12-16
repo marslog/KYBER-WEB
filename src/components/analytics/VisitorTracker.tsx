@@ -8,6 +8,7 @@ const SESSION_ACTIVE_KEY = "kyber_session_entered";
 
 const SKIP_PREFIXES = [
   "/visitor-analytics",
+  "/server-plan",
   "/account-management",
   "/hardware-tracking",
   "/iso-downloads",

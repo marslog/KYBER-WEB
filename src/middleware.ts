@@ -4,6 +4,7 @@ import {
   ACCOUNT_MANAGEMENT_NAV,
   HARDWARE_TRACKING_NAV,
   VISITOR_ANALYTICS_NAV,
+  SERVER_PLAN_NAV,
   KNOWLEDGE_BASE_NAV,
   ISO_DOWNLOADS_NAV,
   REGISTER_NAV,
@@ -91,7 +92,9 @@ export async function middleware(request: NextRequest) {
     pathname === HARDWARE_TRACKING_NAV.href ||
     pathname.startsWith("/hardware-tracking/") ||
     pathname === VISITOR_ANALYTICS_NAV.href ||
-    pathname.startsWith("/visitor-analytics/")
+    pathname.startsWith("/visitor-analytics/") ||
+    pathname === SERVER_PLAN_NAV.href ||
+    pathname.startsWith("/server-plan/")
   ) {
     if (session?.role === "admin") {
       const res = NextResponse.next();
@@ -120,6 +123,8 @@ export const config = {
     "/account-management",
     "/visitor-analytics",
     "/visitor-analytics/:path*",
+    "/server-plan",
+    "/server-plan/:path*",
     "/register",
     "/register/:path*",
     "/hardware-tracking",

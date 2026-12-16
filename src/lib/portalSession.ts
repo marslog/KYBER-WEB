@@ -27,6 +27,12 @@ export const VISITOR_ANALYTICS_NAV = {
   description: "View 1D, 7D, and 30D unique website visitors, page views, and top pages",
 } as const;
 
+export const SERVER_PLAN_NAV = {
+  label: "Server Plan KYBER Office",
+  href: "/server-plan",
+  description: "36U rack elevation, IP map, and live ON / OFF status for KYBER Office",
+} as const;
+
 export const LICENSE_GENERATOR_NAV = {
   label: "Generate License",
   href: "https://license.kyber-it.com/login",
@@ -70,6 +76,11 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     label: VISITOR_ANALYTICS_NAV.label,
     href: VISITOR_ANALYTICS_NAV.href,
     description: VISITOR_ANALYTICS_NAV.description,
+  },
+  {
+    label: SERVER_PLAN_NAV.label,
+    href: SERVER_PLAN_NAV.href,
+    description: SERVER_PLAN_NAV.description,
   },
   {
     label: ACCOUNT_MANAGEMENT_NAV.label,
